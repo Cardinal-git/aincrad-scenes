@@ -2,7 +2,7 @@
 
 這裡的場景檔都是從 [SAO 100 Floors 主倉庫](https://github.com/waterdolphinkiller/sao-100-floors) 打包出來的，程式採 MIT（`LICENSE-CODE`），創作內容採 CC BY-SA 4.0（`LICENSE-CONTENT`）。放上來的檔案為了嵌入測試站做過修改：接上測試站的對話、讓手機看得到畫面、改了說明文字，並且只留下需要的檔案。
 
-## 第 28 層「狼之原」（`384175a3a5ba7c19/`）
+## 第 28 層「狼之原」（這裡所有的版本資料夾）
 
 - **樓層與場景**：James（[@clktease](https://github.com/clktease)），主倉庫 `docs/demos/floor-028/` 與 `floors/floor-028/`。
 - **守層 Boss「朔牙」的模型**（`boss-sakuga-rigged.glb`）：James 以 [Tripo](https://www.tripo3d.ai/) 付費方案生成，再自己加上骨架。出處與授權註記以主倉庫的 [`models/CREDITS.txt`](https://github.com/waterdolphinkiller/sao-100-floors/blob/main/docs/demos/floor-028/models/CREDITS.txt) 為準。

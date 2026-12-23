@@ -1,0 +1,53 @@
+/* 第 028 層嵌在 The Seed 的外殼頁時才載入（seed-boot.js）。外殼的東西疊在這上面：右上角 48px 的選單鈕、下方正中央「跟誰說話」的
+   按鈕、說話時畫面下半的字。這裡平常只留場景；原作的介面都還在，由外殼的選單叫出來。AI-assisted，human_reviewed: false。 */
+body.in-shell{font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif}
+/* 原作的介面：平常收著，一次一塊 */
+body.pocket :is(#title,#hpbox,#viewbar,#hud,#controls,#mapwrap,#fps,#info,#birdNote,#skill-bar){display:none}
+body.pocket[data-block=quests] #title,body.pocket[data-block=gauge] #hud,body.pocket.fight #hpbox{display:block}
+body.pocket[data-block=places] #viewbar{display:flex}
+body.pocket :is(#title,#hud,#viewbar){box-sizing:border-box;position:absolute;inset:14px auto auto 14px;transform:none;width:auto;max-width:min(380px,calc(100vw - 28px));max-height:calc(100% - 90px);overflow-y:auto;z-index:7;font-size:15px}
+body.pocket #title{padding:12px 16px;border-radius:10px;background:rgba(8,10,14,.86)}body.pocket #title :is(.fl,.nm){display:none}body.pocket #title #questBox{max-width:none;border:0;background:none;padding:0;font-size:15px}body.pocket #questBox ul{display:block!important}body.pocket #questBox kbd{display:none}
+body.pocket #viewbar{flex-wrap:wrap;padding:12px;border-radius:10px;background:rgba(8,10,14,.8);pointer-events:auto}body.pocket #viewbar i{display:none}body.pocket #viewbar button{min-height:40px;font-size:15px}
+#pocketX{position:absolute;top:14px;right:74px;z-index:8;height:44px;padding:0 18px;border:0;border-radius:22px;background:rgba(8,10,14,.8);color:#f1eee6;font:inherit;font-size:16px;cursor:pointer}#pocketX[hidden]{display:none}
+@media (max-width:700px){body.pocket :is(#title,#hud,#viewbar){top:70px}}
+/* 遇到狼：血量與技能自己出現，脫離 3 秒後收起 */
+body.pocket #hpbox{box-sizing:border-box;position:absolute;inset:auto auto 84px 50%;transform:translateX(-50%);width:min(430px,calc(100vw - 32px));z-index:7}body.pocket #craftStrip{display:none}
+body.pocket.fight #skill-bar{display:flex}body.pocket #hud-layer #skill-bar{bottom:14px}@media (hover:none){body.pocket #skill-bar kbd{display:none}}
+/* 走路時的字：走近時的招呼（小字、沒有名牌）、一開始的操作提示、最近的人在哪 */
+#seedAside{position:absolute;left:50%;bottom:128px;transform:translateX(-50%);z-index:6;margin:0;box-sizing:border-box;width:max-content;max-width:min(640px,calc(100vw - 40px));padding:3px 14px;border-radius:6px;background:rgba(8,10,14,.6);color:#f1eee6;font-size:17px;line-height:1.7;text-align:center;text-wrap:balance;pointer-events:none}
+#seedHint{position:absolute;left:50%;bottom:44px;transform:translateX(-50%);z-index:5;display:flex;gap:26px;padding:4px 16px;border-radius:8px;background:rgba(8,10,14,.5);color:#f1eee6;font-size:17px;white-space:nowrap;pointer-events:none}
+#seedHint kbd{display:inline-block;min-width:27px;margin-right:8px;padding:0 7px;box-sizing:border-box;border:1px solid rgba(255,255,255,.7);border-radius:5px;background:rgba(8,10,14,.5);font:600 15px/25px system-ui,sans-serif;text-align:center}
+#seedGuide{position:absolute;top:max(14px,env(safe-area-inset-top));left:0;right:0;width:fit-content;margin:0 auto;z-index:6;display:flex;gap:10px;align-items:center;box-sizing:border-box;max-width:min(760px,calc(100vw - 160px));padding:5px 18px;border-radius:22px;background:rgba(8,10,14,.72);color:#f1eee6;font-size:17px;line-height:1.6;pointer-events:none;font-variant-numeric:tabular-nums}
+#seedGuide p{margin:0;min-width:0}
+#seedGuide b{margin-right:10px;color:#e5d3a0;font-weight:600;font-size:.88em}
+#seedGuide i{flex:none;font-style:normal;color:#e5d3a0;line-height:1;transition:transform .2s}
+#seedGuide em{margin-left:10px;font-style:normal;white-space:nowrap;color:#d8d2c4}#seedGuide em:empty{display:none}
+#seedGuide [hidden]{display:none}
+/* 任務欄：這份進度只在這一頁，和故事的進度是兩回事 */
+body.pocket[data-block=quests] #questBox::before{content:"離開網頁會重置本層任務，不影響故事進度。";display:block;margin-bottom:6px;color:#d8d2c4;font-size:13.5px}
+/* 托爾格旁邊：跟「跟誰說話」同一排，在它右邊 */
+#seedCraft{position:absolute;left:calc(50% + 118px);bottom:52px;z-index:7;min-height:52px;padding:0 18px;border:1px solid #e5d3a0;border-radius:26px;background:rgba(8,10,14,.8);color:#f1eee6;font:inherit;font-size:17px;white-space:nowrap;cursor:pointer;pointer-events:auto}
+#seedCraft kbd{display:inline-block;min-width:27px;margin-right:8px;padding:0 7px;box-sizing:border-box;border:1px solid rgba(255,255,255,.7);border-radius:5px;background:rgba(8,10,14,.5);font:600 15px/25px system-ui,sans-serif;text-align:center}
+@media (max-width:700px){#seedCraft{left:calc(50% + 90px);padding:0 14px}}@media (max-height:480px){#seedCraft{bottom:22px;min-height:48px}}
+:is(#seedAside,#seedHint,#seedGuide,#seedCraft)[hidden]{display:none}
+@media (max-width:700px){#seedGuide{margin:0 14px;max-width:calc(100vw - 88px);font-size:15px;line-height:1.4;padding:4px 14px;border-radius:14px}#seedGuide b{display:none}#seedHint{bottom:56px}}
+@media (max-height:480px){#seedGuide{font-size:15px}#seedAside{bottom:82px}#seedHint{bottom:24px}}
+body:is(.clean,.bird,.seed-talk) #seedGuide,body.pocket[data-block] #seedGuide,body.fight #seedHint,body.seed-near #seedHint{display:none}
+/* 門、床、採集，以及沒有接伺服器的人：原本的提示，放在外殼的按鈕上面。沒有鍵盤也按得到 */
+body.in-shell :is(#npcPrompt,#npcTalk,#actPrompt,#gatherPrompt){pointer-events:auto;cursor:pointer;z-index:7;touch-action:none;font-size:17px}
+body.pocket :is(#npcPrompt,#actPrompt,#gatherPrompt){bottom:52px;max-width:calc(100% - 24px);box-sizing:border-box;padding:12px 22px;border-radius:26px}
+body.pocket.seed-near :is(#actPrompt,#gatherPrompt){bottom:118px}
+body.pocket #npcPrompt:not([hidden])~#actPrompt{bottom:118px}
+body.pocket.fight :is(#npcPrompt,#actPrompt,#gatherPrompt){bottom:150px}
+body.pocket #npcTalk{width:min(720px,calc(100% - 28px));box-sizing:border-box;bottom:24px;padding:12px 20px}
+@media (hover:none){body.in-shell :is(#npcPrompt,#npcTalk,#actPrompt,#gatherPrompt) kbd{display:none}}
+body.pocket #toast{top:132px;max-width:calc(100vw - 32px);box-sizing:border-box;border:0;border-radius:22px;background:rgba(8,10,14,.86);font-size:16px}@media (max-width:700px){body.pocket #toast{top:196px}}
+/* 說話時：這裡什麼字都沒有 */
+body.seed-talk :is(#title,#hud,#hpbox,#viewbar,#skill-bar,#npcPrompt,#npcTalk,#actPrompt,#gatherPrompt,#toast,#seedHint,#pocketX,#fxLayer){display:none!important}
+#seedCut{position:absolute;inset:0;z-index:4;background:#0a0d11;opacity:0;transition:opacity .12s;pointer-events:none}#seedCut.on{opacity:1}
+/* 卡片與面板：放不下就在裡面捲，按鈕一直按得到 */
+body.in-shell .overlay .card{box-sizing:border-box;max-height:calc(100% - 12px);overflow-y:auto;overscroll-behavior:contain}
+body.in-shell #bossBrief .card>button{position:sticky;bottom:0;box-shadow:0 0 0 7px rgba(16,21,26,.97)}
+@media (max-height:480px){body.in-shell .overlay .card{padding:10px 16px}}
+/* 手機的大地圖：標題列放得下，關閉一直按得到 */
+@media (max-width:700px){body.in-shell #bigmap .bm-head{flex-wrap:wrap;gap:6px}body.in-shell #bigmap .bm-head span{display:none}body.in-shell #bigmap .bm-head b{white-space:nowrap}body.in-shell #bigmap .bm-head button{min-height:40px;white-space:nowrap}}
