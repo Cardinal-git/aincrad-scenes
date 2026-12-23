@@ -1,0 +1,34 @@
+SAO 100 Floors Dual License
+===========================
+
+This repository uses a dual-licensing model to keep community-created worldbuilding
+open and share-alike, while keeping software tools permissive and easy to integrate.
+
+1. Creative Content & Worldbuilding Assets — CC BY-SA 4.0
+---------------------------------------------------------
+Unless explicitly stated otherwise, all creative works, worldbuilding documents,
+floor designs, scripts, quests, character profiles, boss designs, skill designs,
+maps, sensory environment specifications, concept art, and audio/music assets
+(including files in `floors/`, `lore/`, `systems/`, `audio/`, `templates/`, and `rfcs/`)
+are licensed under the:
+
+  Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)
+
+See `LICENSE-CONTENT` for details, or visit:
+https://creativecommons.org/licenses/by-sa/4.0/
+
+2. Source Code, Schemas & Tooling — MIT License
+-----------------------------------------------
+All source code, validation scripts, build tooling, and software utilities
+(including files in `scripts/` and future engine adapters) are licensed under the:
+
+  MIT License
+
+See `LICENSE-CODE` for the full text.
+
+3. Third-Party Trademark & Fan Project Notice
+---------------------------------------------
+This is an unofficial, non-commercial fan project inspired by Sword Art Online (SAO).
+All original Sword Art Online trademarks, names, and official intellectual property
+belong to Reki Kawahara, KADOKAWA / ASCII Media Works, and SAO Project.
+No official copyrighted assets may be included in this repository.

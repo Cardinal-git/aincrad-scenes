@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' blob:; media-src 'self'; font-src 'self'; worker-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'; webrtc 'block'">
+<meta name="robots" content="noindex">
+<script src="../../../scene-storage.js"></script>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- AI-assisted（Claude），human_curator: @clktease。第 028 層守層 Boss「黑岩狼王・朔牙」（floors/floor-028/boss.md）。與 index.html 共用 main.js／style.css，本頁只建狼王的大廳。 -->
+<title>第 028 層 Boss：黑岩狼王・朔牙 — 狼王的大廳</title>
+<link rel="icon" href="data:,">
+<!-- 技能面板與對話框沿用第 1 層共用介面樣式（相對路徑引用，不複製） -->
+<link rel="stylesheet" href="../floor-001/interface.css">
+<link rel="stylesheet" href="./style.css">
+
+  <meta name="description" content="SAO 100 Floors 第 28 層「狼人森林與黑岩山道」守層 Boss 3D 實機決戰廳（層主：@clktease）：無魔法冷兵器對決、劍技軌跡與階段轉換機制。" />
+  <link rel="canonical" href="https://waterdolphinkiller.github.io/sao-100-floors/demos/floor-028/boss.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="SAO 100 Floors" />
+  <meta property="og:url" content="https://waterdolphinkiller.github.io/sao-100-floors/demos/floor-028/boss.html" />
+  <meta property="og:title" content="第 028 層 Boss：黑岩狼王・朔牙 — 狼王的大廳" />
+  <meta property="og:description" content="SAO 100 Floors 第 28 層「狼人森林與黑岩山道」守層 Boss 3D 實機決戰廳（層主：@clktease）：無魔法冷兵器對決、劍技軌跡與階段轉換機制。" />
+  <meta property="og:image" content="https://waterdolphinkiller.github.io/sao-100-floors/og-image.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="第 028 層 Boss：黑岩狼王・朔牙 — 狼王的大廳" />
+  <meta name="twitter:description" content="SAO 100 Floors 第 28 層「狼人森林與黑岩山道」守層 Boss 3D 實機決戰廳（層主：@clktease）：無魔法冷兵器對決、劍技軌跡與階段轉換機制。" />
+  <meta name="twitter:image" content="https://waterdolphinkiller.github.io/sao-100-floors/og-image.jpg" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"第 028 層 Boss：黑岩狼王・朔牙 — 狼王的大廳","url":"https://waterdolphinkiller.github.io/sao-100-floors/demos/floor-028/boss.html","description":"SAO 100 Floors 第 28 層「狼人森林與黑岩山道」守層 Boss 3D 實機決戰廳（層主：@clktease）：無魔法冷兵器對決、劍技軌跡與階段轉換機制。","applicationCategory":"GameApplication","operatingSystem":"Web Browser (WebGL / WebGPU)","isAccessibleForFree":true,"image":"https://waterdolphinkiller.github.io/sao-100-floors/og-image.jpg","isPartOf":{"@type":"WebSite","url":"https://waterdolphinkiller.github.io/sao-100-floors/"}}</script>
+</head>
+<body data-page="boss" class="hall">
+<div id="app"></div>
+<div id="hurt"></div>
+<div id="fxLayer"></div>
+<div id="hud-layer" class="visible"></div>
+
+<div id="bossHud" hidden>
+  <div class="top"><b>黑岩狼王・朔牙</b><span id="bPhase"></span><span id="bNum"></span></div>
+  <div class="bb"><div id="bFill"></div></div>
+  <div class="brow"><span id="bRain"></span><span id="bWin"></span><span id="bMult"></span><div id="bPips"></div></div>
+</div>
+<div id="raid" hidden></div>
+<div id="bossCall"></div>
+
+<div class="box" id="hpbox">
+  <div class="line"><span><b id="pName">劍士</b>　Lv.44</span><span id="combatTag">戰鬥中・+3/s</span><span id="hpNum">8033 / 8033</span></div>
+  <div class="bar"><div id="hpFill"></div></div>
+  <div id="craftStrip"></div>
+</div>
+
+<div class="box min" id="controls">
+  <div class="more"><b>操作</b>：WASD 移動・Shift 奔跑・<b>左鍵點擊揮劍</b>・<b>技能：1／2／3，或 Q／E／F，或右鍵點擊／滑鼠側鍵（後＝2、前＝3）</b>（K 管理技能，可改鍵；E／F 靠近 NPC、採集點、托爾格時優先交談／採集／訂製）・<b>空白鍵閃避</b>（往移動方向滑步 4.5 m、前 0.28 秒無敵、冷卻 0.8 秒；沒按方向就往後跳）・拖曳環視・滾輪縮放・H 淨景・<b>B 背包</b>・N 靜音（觸控：左半拖曳移動、右半點擊揮劍）</div>
+  <button id="helpToggle" class="fold">? 操作</button><button id="cleanBtn" title="H 鍵">淨景（H）</button><button id="mute" title="N 鍵">🔊 聲音：開</button><button id="langBtn" data-i18n-skip title="語言 / Language / 言語">🌐 中文</button><button id="restart">重打這一場</button><button id="infoToggle" class="more">📋 數值來源（設計檔／自選）</button><button id="bagBtn" class="menu" title="B 鍵">🎒 背包（B）</button><button id="menuBtn" class="menu">☰ 選單（K 技能）</button><a class="back" href="./index.html?from=boss">← 回到黑岩關</a>
+</div>
+
+<div class="box" id="info" data-i18n-skip>
+  <b>數值來源</b>：<span class="gold">黃字＝設計檔</span>（floors/floor-028/boss.md、README.md §2），<span class="c">橘字＝本原型自選</span>（設計檔沒寫）。
+  <table>
+    <tr><td colspan="3"><b>守層 Boss：黑岩狼王・朔牙</b>（floors/floor-028/boss.md）</td></tr>
+    <tr><td>血條與階段</td><td class="gold">6 條、總 HP 480,000（36 人）；第 6–5 條頭狼指揮、第 4–2 條圍獵、最後 1 條孤狼</td><td class="c">試玩回饋改成 <b>3 條、總 HP 60,000（每條 20,000）</b>：第 3 條頭狼指揮、第 2 條圍獵、最後 1 條孤狼（SAO 的 Boss 血條不會那麼多；6 人小隊打 6 條太久）</td></tr>
+    <tr><td>體型／場地</td><td class="gold">體長約 9 m、肩高約 4 m；圓廳直徑 48 m、淨空 22 m、王座台高 1.5 m、四座狼欄（東／南／西／北偏東）、屋頂中央開口直徑 10 m</td><td class="c">狼模型放大 4.1 倍；入口在西南、王座台後北側鐵門</td></tr>
+    <tr><td>放狼</td><td class="gold">第一階段每 40 秒輪開一欄、4 隻血狼 Lv.42；開欄前 2 秒鐵鍊聲＋火盆；召集嚎叫讓下一波提前 5 秒</td><td class="c">改成「小狼只穿插」：召集嚎叫每 30 秒一次（第一聲在開戰 10 秒）、每次只開一欄 3 隻；場上最多 5 隻；血狼 HP 900、移速 5.6 m/s、冷卻 1.6–2.2 秒</td></tr>
+    <tr><td>招式傷害（Lv.44 HP 8,033 基準）</td><td class="gold">王座踏擊 2,089（前搖 0.9 秒）・血狼撲咬 643（0.8）・落單撲殺合計 2,410・追獵撲擊 2,731（1.0）・鏈甲橫甩 1,928（0.9、退出 5 m）・撕咬 2,249（0.8）・裂陣突進 1,767＋每多 1 人 +6%、上限 3,213（1.2、寬 4 m、每輪 2 次間隔 1.5 秒）・孤狼迴旋 2,410（0.9、半徑 7 m）・嗅跡追獵 2,571（1.0）</td><td class="c">朔牙不再守在王座台上：王座踏擊改成場上的<b>前爪踏擊</b>（前方 5.5 m、±40°、1,767、前搖 1.2 秒）；<b>試玩回饋：近身範圍招太大太快</b>——鏈甲橫甩改成前搖 1.3 秒、身體邊緣外 3.5 m（設計檔 0.9 秒、5 m），孤狼迴旋改成前搖 1.3 秒、身體邊緣外 3.5 m（設計檔 0.9 秒、從中心 7 m）；<b>嗅跡追獵</b>原本沒有地面預警、判定前才點名——改成一開始就點名＋被點名者腳下紅圈 2.5 m（判定前 0.5 秒鎖定）、前搖 1.4 秒、傷害 1,300（設計檔 1.0 秒、2,571）；新增<b>躍擊</b>（伏低 1.0 秒、落點紅圈 4.5 m、2,249、落地硬直 1.6 秒）與<b>繞場衝刺</b>（沿外圈跑半圈後接撲擊）；距離 > 8 m 時小跑追人；擊退約 5 m；撕咬距離 3.4 m；同時撲咬的血狼最多 3 隻</td></tr>
+    <tr><td>Switch 窗口</td><td class="gold">召集嚎叫後硬直約 3 秒・雨停失衡 2.5 秒・突進撞牆失衡 2.5 秒（頸側斬擊有額外效果）</td><td class="c">鏈甲減傷：窗口外受傷 ×0.6、窗口內 ×1.5；第三階段防禦歸零 ×1.0、撞牆窗口 ×1.8；轉場與登場無敵</td></tr>
+    <tr><td>落單判定</td><td class="gold">離最近隊友 > 6 m 持續 3 秒 → 紅色爪痕圈＋低吼 1.0 秒 → 血狼集中撲咬（第一、二階段）</td><td class="c">合計 2,410 平分給最多 4 隻撲上來的血狼；附近沒有血狼就不觸發傷害</td></tr>
+    <tr><td>屋頂灌雨</td><td class="gold">每 120 秒（第三階段 90 秒）、前 3 秒鐵鍊震響＋中央地面變暗、持續 20 秒；全員嗅跡歸零、標記轉移；中央濕地位移 −10%</td><td class="c">雨中不累積嗅跡（同城外暴風雨）；計時從開戰起算</td></tr>
+    <tr><td>主線分支</td><td class="gold">封原輪獵：每波 4 → 3・分時共用：灌雨前多 5 秒鐘聲・放生頭狼：南欄空置、裂陣突進每輪 3 次</td><td class="c">試玩固定走「標準」（玩家不選；分支照設計應由野外支線決定，之後做了任務再自動帶入）；測試可用網址 <code>?boss=closed_hunt|shared_hours|released_leader</code>（或 <code>?flag=</code>）</td></tr>
+    <tr><td>隊友</td><td class="c">坦克 HP 11,000、輸出／支援 8,033；每 1.0 秒出手一次（坦克 170、輸出 280、支援 60，乘上狼王的受傷倍率），窗口外頻率 ×0.85；第一階段輸出也貼身打（以前只在窗口出手，看起來像在發呆）；支援每 2.5 秒補 HP 比例最低的人 7%；看到預警後 0.25–0.55 秒才閃，約 12% 會閃失（第三階段 8%）；倒下撤到入口 20 秒後以 60% HP 回來。隊友外觀沿用共用的玩家角色模型（其他玩家）</td></tr>
+    <tr><td>結算</td><td class="gold">EXP 總池 1,620,000、Col 216,000，依參戰貢獻分配；LA 另 +15% EXP；LA 掉落孤狼之牙</td><td class="c">6 人小隊按 6/36 取總池，再乘你的傷害貢獻比例</td></tr>
+    <tr><td colspan="3"><b>你的角色與劍技</b>（與狼之原相同）</td></tr>
+    <tr><td>玩家</td><td class="gold">建議等級 Lv.42–46；HP 依 CORE 公式</td><td class="c">取 Lv.44 → HP 8033；脫戰 8 秒後每秒回 1.5% 最大 HP（設計檔未寫回復）</td></tr>
+    <tr><td>普通斬（左鍵）</td><td class="c">120 傷害・2.5 m・扇形 100°・0.42 秒・冷卻 0.45 秒・小擊退</td></tr>
+    <tr><td>水平斬</td><td class="c">260・2.9 m・170° 橫掃・冷卻 1.8 秒（試玩回饋 −40%，原 3 秒）・擊退</td></tr>
+    <tr><td>斜斬</td><td class="c">310・3.0 m・110°・冷卻 1.3 秒（原 2.2 秒）・強擊退</td></tr>
+    <tr><td>垂直斬</td><td class="c">480・3.4 m・55° 直劈・冷卻 2.4 秒（原 4 秒）・擊倒 2 秒</td></tr>
+    <tr><td>技能欄</td><td class="c">技能清單、快捷鍵與欄位沿用第 1 層共用 palette.js（與第 1 層共用同一組設定）</td></tr>
+    <tr><td>逆鬃（若已在狼之原鍛造並裝備）</td><td class="c">對朔牙與大廳血狼斬擊 +15%；Switch 窗口在你命中時 +0.5 秒（每個窗口一次）；垂直斬擊倒 +0.5 秒；對狼擊退 −20%（floors/floor-028/items/item-f028-counter-mane.md）。討伐後掉落的黑岩重鐵與狼王利齒收進狼之原的素材列</td></tr>
+    <tr><td>背景音樂</td><td class="c">開戰後播第 1 層 Boss 戰曲（<a href="../floor-001/audio/">docs/demos/floor-001/audio/</a>，<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>，第 1 層 Demo 作者群；本層原創配樂完成前暫借），以全塔共用的 <code>BgmCrossfader</code>（MIT）播放；第二階段起音量加強、第三階段再加強，死亡演出與結算時淡出</td></tr>
+    <tr><td>朔牙模型</td><td class="c">Tripo AI 生成的網格，以 Blender 腳本綁上 22 根骨頭的四足骨架（自動權重），每幀由程序化步態與招式姿勢驅動骨頭（GPU 蒙皮）；<code>?bossmodel=legacy</code> 改回程序化狼王。出處與授權狀態見 models/CREDITS.txt（授權待確認）</td></tr>
+    <tr><td>未實作</td><td>頸側斬擊的額外效果（設計檔只寫「有額外效果」）；劍技連段、格擋、閃避；隊友喊話</td></tr>
+  </table>
+</div>
+
+<div id="fps"></div>
+<div id="toast"></div>
+<div id="loading">建造狼王的大廳…</div>
+
+<div class="overlay" id="bossBrief">
+  <div class="card">
+    <h2>守層 Boss：黑岩狼王・朔牙<span class="badge">原創</span></h2>
+    黑岩山道盡頭、黑石要塞塔頂的圓形大廳（直徑 48 m）。你和 5 名攻略隊友（坦克 2、輸出 2、支援 1）組成 6 人小隊。主題是<b>群與獨</b>：
+    <ul>
+      <li><b>第一階段（第 3 條）頭狼指揮</b>：開場牠就躍下王座台，在大廳裡跑——撲擊、撕咬、鏈甲橫甩、前爪踏擊（前方扇形）、躍擊（落點紅圈）、繞場衝刺。每 30 秒仰頭<b>召集嚎叫</b>放一欄小狼（3 隻，火盆亮＝要開欄）；<b>嚎叫後硬直 3 秒</b>、<b>躍擊落地硬直 1.6 秒</b>是集火窗口。</li>
+      <li><b>第二階段（第 2 條）圍獵</b>：<b>嗅跡最高</b>的人頭頂出現白色爪印＝獵物，牠追著獵物跑。屋頂灌雨會洗掉所有人的嗅跡、轉移標記；<b>雨停時牠會失衡 2.5 秒</b>。</li>
+      <li><b>第一、二階段要靠緊</b>：離最近的隊友超過 6 m 持續 3 秒，腳下出現紅色爪痕圈，血狼會集中撲過來。</li>
+      <li><b>第三階段（最後 1 條）孤狼</b>：鏈甲碎裂、狼群退回欄內。牠專撞<b>人最多的地方</b>（裂陣突進：路徑上每多 1 人傷害 +6%）——<b>立刻散開</b>，每人相隔 4 m 以上。最後一次突進撞牆會失衡 2.5 秒。</li>
+      <li>所有高傷招式都有地面預警（紅色扇形／直線爪痕／圓圈）與聲音提示，前搖至少 0.8 秒。走出紅圈，或按<b>空白鍵閃避</b>（滑步 4.5 m，前 0.28 秒無敵）。</li>
+    </ul>
+    <p id="bossFlagNote" hidden></p>
+    <button class="go" id="bossGo">開戰</button> <button id="bossCancel">返回狼之原</button>
+  </div>
+</div>
+<div class="overlay" id="bossEnd">
+  <div class="card">
+    <h2 id="beTitle"></h2>
+    <div id="beBody"></div>
+    <button class="go" id="beRetry">再挑戰一次</button> <button id="beLeave">回到黑岩關</button>
+  </div>
+</div>
+
+<dialog id="window" aria-labelledby="heading"></dialog>
+<dialog id="confirm" aria-labelledby="question"></dialog>
+
+<script type="module" src="./main.js?v=20261219k"></script>
+  <a id="sao-seo-backlink" href="../../" style="position:fixed;bottom:8px;left:50%;transform:translateX(-50%);z-index:25;padding:4px 12px;border-radius:999px;background:rgba(8,10,14,0.72);border:1px solid rgba(201,169,110,0.38);color:#e6ce9e;font-family:monospace;font-size:11px;letter-spacing:0.06em;text-decoration:none;opacity:0.74;backdrop-filter:blur(8px);white-space:nowrap;" title="返回 SAO 100 Floors 百層觀測塔">🏰 SAO 100 Floors 觀測塔 ↗</a>
+</body>
+</html>
