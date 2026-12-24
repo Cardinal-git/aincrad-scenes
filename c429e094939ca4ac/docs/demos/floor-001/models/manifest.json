@@ -1,0 +1,16 @@
+{
+  "note": "Floor 001 native 360-degree PBR .glb models optimized via gltf-transform (1024px WebP Albedo/Normal/MetallicRoughness/Emissive + UV-locked simplify + Meshopt compression: 229 MB -> 10.75 MB, -95.3%).",
+  "enabled": [
+    "player-run.glb",
+    "player_swordsman.glb",
+    "ally_rapier_fencer.glb",
+    "npc_argo.glb",
+    "npc_blacksmith.glb",
+    "boss_illfang.glb",
+    "minion_kobold_sentinel.glb",
+    "weapon_straight_sword.glb",
+    "weapon_rapier.glb",
+    "weapon_bone_axe.glb",
+    "weapon_nodachi.glb"
+  ]
+}
