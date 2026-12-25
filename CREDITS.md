@@ -14,3 +14,7 @@
 - **[meshoptimizer](https://github.com/zeux/meshoptimizer)** 解碼器：Copyright (C) 2016-2022 Arseny Kapoulkine，MIT。
 
 作者想改內容、換說法或撤下，請到主倉庫開 issue，或直接找 Cardinal。
+
+## Font (floor 28, on the small map and the line beside it)
+
+- LXGW WenKai TC (霞鶩文楷 TC), SIL Open Font License 1.1. The full text is in each version, at docs/demos/floor-028/fonts/OFL.txt.
