@@ -1,0 +1,609 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://waterdolphinkiller.github.io/sao-100-floors/shared/sky/sky-preset.schema.json",
+  "title": "Aincrad Shared Sky — Floor Preset",
+  "description": "Per-floor overrides for the shared sky (docs/shared/sky). Every field is optional except floor. Time, sun, moon, stars and meteors are the tower's and cannot be moved here; a preset only changes how this floor's projection shows them, and where its overhead is projection or physical structure. Everything that styles the projection (time, atmosphere, fog.color, fog.horizonHaze, clouds, weather particles, stars, sun, moon, specials, dome.edgeFeatherM, dome.seams, dome.lightingFrom) acts only where a 'projection' area exists. With no projection area (only 'blocked' areas, or []) those fields have no effect: the open sky is the tower's and a floor cannot restyle it. What still applies then: dome.areas and dome.heightM (where the floor's own structure is), fog.density, fog.densityCurve and fog.heightM, weather.type/intensity (floor fog density only, no rain or snow particles), edge, and clouds.style (how the main cloud layer's base is drawn from below, on the high and medium tiers); the floor is lit by the real sun.",
+  "type": "object",
+  "required": [
+    "floor"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "hex": {
+      "type": "string",
+      "pattern": "^#[0-9a-fA-F]{6}$"
+    },
+    "unit": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "gradientStop": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "zenith": {
+          "$ref": "#/$defs/hex"
+        },
+        "horizon": {
+          "$ref": "#/$defs/hex"
+        }
+      },
+      "anyOf": [
+        {
+          "required": [
+            "zenith"
+          ]
+        },
+        {
+          "required": [
+            "horizon"
+          ]
+        }
+      ],
+      "description": "A colour set: zenith, horizon or both. With one colour it is used for both."
+    }
+  },
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "id": {
+      "type": "string",
+      "description": "Usually floor-XXX."
+    },
+    "floor": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+    },
+    "sample": {
+      "type": "boolean",
+      "description": "true = example written by the sky module, not the floor owner's canon."
+    },
+    "name": {
+      "type": "object",
+      "properties": {
+        "zh": {
+          "type": "string"
+        },
+        "en": {
+          "type": "string"
+        }
+      }
+    },
+    "notes": {
+      "type": "string"
+    },
+    "time": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "lock": {
+          "description": "Pin the projection's JST hour. The open sky past the rim keeps the tower clock; the change fades over dome.edgeFeatherM.",
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "enum": [
+                "midnight",
+                "dawn",
+                "morning",
+                "noon",
+                "afternoon",
+                "dusk",
+                "night"
+              ]
+            },
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 24
+            }
+          ]
+        },
+        "offsetHours": {
+          "type": "number",
+          "minimum": -12,
+          "maximum": 12,
+          "description": "Shift the dome's hour (rarely needed)."
+        }
+      },
+      "description": "Projection only: no effect without a 'projection' area."
+    },
+    "dome": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Where this floor's overhead shows its projection. The sky module never draws physical structure: 'blocked' areas are drawn by the floor.",
+      "properties": {
+        "heightM": {
+          "type": "number",
+          "minimum": 20,
+          "maximum": 2000,
+          "description": "Height of the plane the areas live on. Omit to use the floor's own dome height (environment.yaml sky_dome_ceiling_height_m, gathered in data/dome-heights.json; floors without one are interpolated)."
+        },
+        "areas": {
+          "type": "array",
+          "maxItems": 8,
+          "description": "Painted in order on the plane y = heightM, floor map coordinates [x, z] (−z = north). Omit for one projection disk the size of the floor above; [] = open sky everywhere (e.g. the suggested Floor 100 sample).",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "shape",
+              "show"
+            ],
+            "properties": {
+              "shape": {
+                "enum": [
+                  "disk",
+                  "ring",
+                  "rect"
+                ]
+              },
+              "show": {
+                "enum": [
+                  "projection",
+                  "blocked"
+                ],
+                "description": "projection = the artificial dome shows here; blocked = physical structure (floor draws it)."
+              },
+              "center": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": -10000000,
+                  "maximum": 10000000
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "radiusM": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 10000000
+              },
+              "innerM": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 10000000
+              },
+              "outerM": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 10000000
+              },
+              "size": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 10000000
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "rotationDeg": {
+                "type": "number"
+              }
+            },
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "shape": {
+                      "const": "disk"
+                    }
+                  },
+                  "required": [
+                    "shape"
+                  ]
+                },
+                "then": {
+                  "required": [
+                    "radiusM"
+                  ],
+                  "properties": {
+                    "radiusM": {
+                      "exclusiveMinimum": 0
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "shape": {
+                      "const": "ring"
+                    }
+                  },
+                  "required": [
+                    "shape"
+                  ]
+                },
+                "then": {
+                  "required": [
+                    "innerM",
+                    "outerM"
+                  ],
+                  "properties": {
+                    "outerM": {
+                      "exclusiveMinimum": 0
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "shape": {
+                      "const": "rect"
+                    }
+                  },
+                  "required": [
+                    "shape"
+                  ]
+                },
+                "then": {
+                  "required": [
+                    "size"
+                  ],
+                  "properties": {
+                    "size": {
+                      "items": {
+                        "exclusiveMinimum": 0
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            "description": "A disk needs radiusM > 0, a ring innerM and outerM (innerM < outerM, checked by validatePreset), a rect size [width, depth] > 0. The centre's x and z coordinates each range from -1e7 to +1e7 m relative to the floor's centre. Width, depth and each radius can be up to 1e7 m (10 000 km). These bounds are well inside what the GPU's 32-bit floats hold. An area with a missing required size or an out-of-range coordinate or size is reported and left out."
+          }
+        },
+        "edgeFeatherM": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 5000,
+          "description": "Projection only: no effect without a 'projection' area. Width (m, on the dome plane) over which the projection's edge fades to the open sky."
+        },
+        "edgeFadeDeg": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 30,
+          "description": "Projection only. While the projection shows the same moment as the open sky (no time.lock, offsetHours 0, no moon.forcePhase), it also fades in over this angle as seen from the viewer, inward from its edge, so a low dome's edge near the horizon is a gradient, not a line. Capped at a quarter of the area's width (half a disk's radius); blocked areas and locked or shifted hours keep edgeFeatherM alone. Default 8; 0 turns it off."
+        },
+        "seams": {
+          "$ref": "#/$defs/unit",
+          "description": "Projection only: no effect without a 'projection' area. Projector panel seams, a look (Act VI 天穹人工光盤). Default 0."
+        },
+        "lightingFrom": {
+          "enum": [
+            "dome",
+            "real"
+          ],
+          "description": "Which sun lights the floor: the projection's or the open sky's. Default: dome if the projection has a look of its own (time.lock/offsetHours, atmosphere, clouds other than clouds.style, stars, sun, moon, specials.aurora, fog.color, fog.horizonHaze or dome.seams), otherwise real: such a projection shows the real sky. Without a projection area the floor is always lit by the open sky's (real) sun."
+        }
+      }
+    },
+    "atmosphere": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "turbidity": {
+          "type": "number",
+          "minimum": 0.2,
+          "maximum": 10,
+          "description": "Projection only: haze of the projection's air (1 = a clear day near the ground). Left out, it is the open sky's own air at this floor (1, or cleaner above the main cloud layer), so a projection with no air of its own has the rim's colour."
+        },
+        "rayleigh": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 4
+        },
+        "exposure": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 4
+        },
+        "tint": {
+          "$ref": "#/$defs/hex"
+        },
+        "gradient": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "mix": {
+                  "$ref": "#/$defs/unit",
+                  "description": "0 = physical sky only, 1 = gradient only."
+                },
+                "day": {
+                  "$ref": "#/$defs/gradientStop"
+                },
+                "dusk": {
+                  "$ref": "#/$defs/gradientStop"
+                },
+                "night": {
+                  "$ref": "#/$defs/gradientStop"
+                }
+              },
+              "anyOf": [
+                {
+                  "required": [
+                    "day"
+                  ]
+                },
+                {
+                  "required": [
+                    "dusk"
+                  ]
+                },
+                {
+                  "required": [
+                    "night"
+                  ]
+                }
+              ],
+              "description": "At least one colour set (day, dusk or night). A missing set borrows one that is given: dusk uses day, night uses dusk, and day uses the first set given. null turns the gradient off."
+            }
+          ]
+        }
+      },
+      "description": "Projection only: no effect without a 'projection' area."
+    },
+    "fog": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "color": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/hex"
+            }
+          ],
+          "description": "Projection only: no effect without a 'projection' area. null = derived from the sky at the horizon."
+        },
+        "density": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.5,
+          "description": "FogExp2 density for floor geometry (visibility ≈ 1.731 / density metres). Applies with or without a projection. Used when there is no densityCurve."
+        },
+        "densityCurve": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 24,
+              "items": {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 24,
+                    "description": "Tower-clock hour (JST); 24 is the same as 0."
+                  },
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 0.5,
+                    "description": "FogExp2 density at that hour."
+                  }
+                ],
+                "items": false,
+                "minItems": 2
+              }
+            }
+          ],
+          "description": "Fog over the day: [hour, density] points on the tower clock (JST), each hour once, joined by a smooth curve (monotone cubic in log density, never past the points) that wraps round midnight. Replaces fog.density when set; weather fog adds on top; sky.setFogOverride() takes over for an event. Applies with or without a projection."
+        },
+        "heightM": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 5000
+            }
+          ],
+          "description": "Depth of the floor fog layer above the ground (m). With a value the fog also veils the sky, stars and meteors (FogExp2 over the slant path up through the layer); null (default) = the fog reaches only the floor's geometry and the sky stays clear, as in v0.2. Applies with or without a projection."
+        },
+        "horizonHaze": {
+          "$ref": "#/$defs/unit",
+          "description": "Projection only: no effect without a 'projection' area."
+        }
+      }
+    },
+    "clouds": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "coverage": {
+          "$ref": "#/$defs/unit"
+        },
+        "density": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2
+        },
+        "speed": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 20,
+          "description": "Wind speed multiplier for this projection's clouds: 1 = 8 m/s (a typical low/mid-level wind). Clouds move with the tower clock, so every floor sees them in the same place at the same moment."
+        },
+        "altitudeM": {
+          "type": "number",
+          "minimum": 200,
+          "maximum": 20000
+        },
+        "windDeg": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 360,
+          "description": "Direction the wind blows FROM, degrees clockwise from north (meteorological: 270 = a westerly). It wanders slowly around this over hours to days."
+        },
+        "color": {
+          "$ref": "#/$defs/hex"
+        },
+        "style": {
+          "enum": [
+            "sculpted",
+            "soft"
+          ],
+          "description": "How clouds are drawn: 'sculpted' (default) = torn edges with a lit and a shaded side, 'soft' = the smooth clouds of v0.3. Also applies to the main cloud layer seen from below at the rim, and does not by itself give the projection a look of its own."
+        }
+      },
+      "description": "Projection only (except style): no effect without a 'projection' area."
+    },
+    "weather": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "enum": [
+            "clear",
+            "rain",
+            "snow",
+            "fog"
+          ]
+        },
+        "intensity": {
+          "$ref": "#/$defs/unit"
+        }
+      },
+      "description": "Rain and snow particles are projection only; with no 'projection' area only the extra floor fog density applies."
+    },
+    "stars": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "brightness": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 4
+        },
+        "milkyWay": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 4
+        }
+      },
+      "description": "Projection only: no effect without a 'projection' area. Brightness of the projection's stars and Milky Way. Star positions are the tower's and cannot change here. Constellation lines and names are NOT part of the sky and are never shown by default; each floor decides when to show them (e.g. a star chart or a story scene) through AincradSky.setConstellations() / showConstellations(). Star twinkle is not a preset field: it is a player display setting (AincradSky.setTwinkle / setReduceFlicker)."
+    },
+    "sun": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "tint": {
+          "$ref": "#/$defs/hex"
+        },
+        "scale": {
+          "type": "number",
+          "minimum": 0.2,
+          "maximum": 6
+        },
+        "intensity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 4
+        }
+      },
+      "description": "Projection only: no effect without a 'projection' area."
+    },
+    "moon": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "tint": {
+          "$ref": "#/$defs/hex"
+        },
+        "scale": {
+          "type": "number",
+          "minimum": 0.2,
+          "maximum": 6
+        },
+        "glow": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 6
+        },
+        "forcePhase": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/unit"
+            }
+          ],
+          "description": "0.5 = always full."
+        }
+      },
+      "description": "Projection only: no effect without a 'projection' area."
+    },
+    "specials": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "aurora": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "intensity": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 3
+                },
+                "colorA": {
+                  "$ref": "#/$defs/hex"
+                },
+                "colorB": {
+                  "$ref": "#/$defs/hex"
+                },
+                "speed": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 10
+                },
+                "nightOnly": {
+                  "type": "boolean"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "description": "Projection only: no effect without a 'projection' area."
+    },
+    "edge": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "railing": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}
