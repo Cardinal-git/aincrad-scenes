@@ -1,0 +1,43 @@
+{
+  "$schema": "../../shared/sky/sky-preset.schema.json",
+  "id": "floor-028",
+  "floor": 28,
+  "name": {
+    "zh": "第 28 層・狼之原高原天幕",
+    "en": "Floor 28 · Wolf Plains plateau dome"
+  },
+  "notes": "Northern plateau, conifer forest, storms every ~90 min (environment.yaml). Follows the tower clock: real JST day/night, seasons and moon phase; no time lock. Ceiling 360 m (lighting.sky_dome_ceiling_height_m). Plateau haze a little thicker than the default; ragged stratus drifting south on the dominant north wind. The storm is not in this file: the floor drives clouds, light and fog live from its own weather clock (see docs/demos/floor-028/main.js). The boss hall's roof is real geometry, so no blocked areas are needed here.",
+  "dome": {
+    "heightM": 360,
+    "seams": 0
+  },
+  "atmosphere": {
+    "turbidity": 1.35,
+    "rayleigh": 1.0,
+    "exposure": 1.0
+  },
+  "fog": {
+    "density": 0.0031,
+    "horizonHaze": 0.45
+  },
+  "clouds": {
+    "coverage": 0.42,
+    "density": 0.9,
+    "speed": 1.2,
+    "altitudeM": 1500,
+    "windDeg": 180,
+    "color": "#f2f0ec"
+  },
+  "weather": {
+    "type": "clear",
+    "intensity": 0
+  },
+  "stars": {
+    "brightness": 1.1,
+    "milkyWay": 1.0
+  },
+  "moon": {
+    "scale": 1.15,
+    "glow": 1.2
+  }
+}

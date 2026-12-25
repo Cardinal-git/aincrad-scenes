@@ -1,0 +1,85 @@
+/* 第 028 層：用拇指玩的時候（touch.js 加上 body.thumbs），原本的介面讓出兩邊的拇指。桌機不會載入這支。
+   data-thumbs：tall 手機直放、side 手機橫放、tablet 平板。--thumb-*：瀏海與底部橫條，以及下面正中間放得下多寬的字。AI-assisted；human_reviewed: false */
+/* 換成拇指碰得到的鈕了 */
+body.thumbs :is(#hud-layer #skill-bar,#npcPrompt,#actPrompt,#gatherPrompt,#seedCraft,#seedHint){display:none!important}
+body.thumbs :is(#fps,#sao-seo-backlink){display:none}
+/* 說給玩家聽的話：不要被傷害數字與名牌蓋過去 */
+body.thumbs :is(#toast,#bossCall){z-index:6;background:rgba(10,12,16,.93);text-wrap:balance}
+/* 看不到畫面、或只看畫面的時候 */
+body:is(.clean,.bird,.rec,.seed-talk,.seed-boot) .tc,body:has(:is(dialog[open],.overlay.show,#bigmap.show)) .tc{visibility:hidden!important}
+body.bird .tc,body.clean .tc :is(.tc-acts,.tc-near){display:none}
+body.thumbs-told .tc-acts{visibility:hidden}
+/* 走近時的招呼、對方說的話：下面那一條 */
+body.thumbs #seedAside{bottom:calc(var(--thumb-bottom) + 8px);margin-bottom:0!important;max-width:var(--thumb-mid);padding:1px 12px;font-size:15px;line-height:1.4}
+body.thumbs[data-thumbs=tablet] #seedAside{bottom:calc(var(--thumb-bottom) + 92px);font-size:17px;line-height:1.6}      /* 外殼的教學在它下面 */
+body.thumbs #npcTalk{bottom:calc(var(--thumb-bottom) + 14px);margin-bottom:0!important;width:min(640px,var(--thumb-mid));box-sizing:border-box}
+body.thumbs:not([data-thumbs=tall]) #npcTalk{width:min(640px,100% - 28px)}
+body.thumbs #npcTalk .hint{display:none}
+body.thumbs[data-thumbs=tall] :is(#hold,#gatherHold){top:46%}
+body.thumbs:not([data-thumbs=tall]) #toast{max-width:max(280px,var(--thumb-mid))}
+/* 沒有新的小地圖與血量時（舊的外殼）：血條不要壓在鈕上 */
+body.thumbs.pocket:not(.seed-hud) #hpbox{inset:64px auto auto 50%}
+
+/* 選單那一排：只留用得到的，其餘按「操作」打開 */
+body.thumbs:not(.pocket) #controls{display:block;inset:calc(var(--thumb-top) + 8px) auto auto calc(var(--thumb-left) + 10px);max-width:min(390px,calc(100vw - 90px));padding:0;z-index:3}
+body.thumbs:not(.pocket) #controls:not(.min){padding:10px;background:rgba(10,14,18,.94);z-index:8}
+body.thumbs:not(.pocket) #controls.min>:not(#helpToggle,#menuBtn,#mapBtn,a.back){display:none}
+body.thumbs:not(.pocket) #controls>:is(button,a.back){min-height:40px;margin:0 6px 6px 0;padding:0 12px;box-sizing:border-box;font-size:14px;line-height:38px}
+body.thumbs:not(.pocket) #controls>a.back{display:inline-block;border-color:#4e6270;background:#1f2c34;color:#e8ecef}
+body.thumbs.clean:not(.pocket) #controls>*{display:none}body.thumbs.clean:not(.pocket) #controls #cleanBtn{display:inline-block}
+
+/* 樓層頁直接打開：上面一排是選單，左邊任務，右邊嗅跡與小地圖；下面留給拇指 */
+body.thumbs:not(.pocket,.hall) #title{top:56px;left:12px;max-width:min(330px,42vw)}
+body.thumbs:not(.pocket,.hall) #hud.min :is(.sep,.line:has(#compass)){display:none}body.thumbs:not(.pocket,.hall) #hud.min{padding-bottom:34px}
+body.thumbs:not(.pocket,.hall) #mapwrap{inset:170px 12px auto auto}body.thumbs[data-thumbs=tablet]:not(.pocket,.hall) #minimap{width:134px;height:134px}
+body.thumbs:not(.pocket,.hall) #hud:not(.min){z-index:4}
+body.thumbs:not(.pocket) #viewbar button{min-height:40px}
+body.thumbs:not(.pocket,.bird) #viewbar{inset:98px auto auto 50%}
+body.thumbs:not(.pocket,.bird) #viewbar :is([data-spot],i,#vWalk){display:none}
+body.thumbs.bird:not(.pocket) #viewbar{inset:auto auto 20px 50%;flex-wrap:wrap;justify-content:center;width:max-content;max-width:calc(100vw - 24px)}
+body.thumbs.bird:not(.pocket) #birdNote{inset:auto auto 150px 50%;white-space:normal}
+body.thumbs[data-thumbs=tablet]:not(.pocket,.hall) #hpbox{inset:12px auto auto 50%;width:min(300px,36vw);box-sizing:border-box}
+body.thumbs:is([data-thumbs=tall],[data-thumbs=side]):not(.pocket,.hall) :is(#title .fl,#title .nm,#craftStrip,#combatTag:not(.on)){display:none}
+body.thumbs:is([data-thumbs=tall],[data-thumbs=side]):not(.pocket,.hall) #hpbox .line{white-space:nowrap}
+body.thumbs:is([data-thumbs=tall],[data-thumbs=side]):not(.pocket,.hall) :is(#surface,#storm){display:none}
+body.thumbs[data-thumbs=tall]:not(.pocket,.hall) #title{max-width:calc(50vw - 18px)}
+body.thumbs[data-thumbs=tall]:not(.pocket,.hall) #hud{inset:56px 12px auto auto;width:calc(50vw - 12px);box-sizing:border-box;padding:6px 10px 30px}
+body.thumbs[data-thumbs=tall]:not(.pocket,.hall) #hpbox{inset:8px 12px auto auto;transform:none;width:calc(100vw - 262px);min-width:92px;box-sizing:border-box;padding:4px 8px}
+body.thumbs[data-thumbs=tall]:not(.pocket,.hall) #hpbox .line>:first-child{display:none}
+body.thumbs[data-thumbs=tall]:not(.pocket,.hall) #mapwrap{top:166px;padding:4px}body.thumbs[data-thumbs=tall]:not(.pocket,.hall) #minimap{width:112px;height:112px}
+body.thumbs[data-thumbs=tall]:not(.pocket,.bird) #viewbar{inset:166px 140px auto auto;transform:none}
+@media (max-height:700px){body.thumbs[data-thumbs=tall]:not(.pocket,.hall) #minimap{width:96px;height:96px}}
+body.thumbs[data-thumbs=side]:not(.pocket,.hall) #hud{inset:8px 12px auto auto;width:216px;box-sizing:border-box;padding:4px 10px 6px}body.thumbs[data-thumbs=side]:not(.pocket,.hall) #hud.min #hudMore{display:none}
+body.thumbs[data-thumbs=side]:not(.pocket,.hall) #mapwrap{inset:8px 238px auto auto;padding:4px}body.thumbs[data-thumbs=side]:not(.pocket,.hall) #minimap{width:80px;height:80px}
+body.thumbs[data-thumbs=side]:not(.pocket,.hall) #hpbox{inset:auto auto calc(var(--thumb-bottom) + 10px) 50%;width:min(230px,var(--thumb-mid));box-sizing:border-box}
+body.thumbs[data-thumbs=side]:not(.pocket,.bird) #viewbar{display:none}
+
+/* Boss 大廳：由上往下一層一層排，小隊與血條不擋手指 */
+body.thumbs.hall :is(#raid,#bossHud,#hpbox){pointer-events:none;z-index:5}body.thumbs.hall #hpbox .line{white-space:nowrap}
+@media (max-width:389px){body.thumbs.hall #bNum{display:none}}
+body.thumbs.hall #bossHud :is(.top,.brow)>:is(b,span){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}body.thumbs.hall #bossHud .top b{flex:none}body.thumbs.hall #bWin:not(:empty)+#bMult{display:none}      /* 固定兩行：會折行的話下面的小隊就被壓到 */
+body.thumbs.hall #raid{transform:none;top:calc(var(--thumb-top) + 60px);left:calc(var(--thumb-left) + 10px)}
+body.thumbs[data-thumbs=tablet].hall #hpbox{inset:calc(var(--thumb-top) + 8px) auto auto 50%;width:min(300px,36vw);box-sizing:border-box}body.thumbs[data-thumbs=tablet].hall #bossHud{top:calc(var(--thumb-top) + 68px);width:min(600px,50vw)}
+body.thumbs[data-thumbs=tablet].hall #bossCall{top:calc(var(--thumb-top) + 160px)}body.thumbs[data-thumbs=tablet].hall #toast{top:calc(var(--thumb-top) + 214px)}
+body.thumbs:is([data-thumbs=tall],[data-thumbs=side]).hall #raid:not([hidden]){display:grid;gap:2px 10px;box-sizing:border-box;padding:4px 10px 6px;font-size:12.5px}
+body.thumbs:is([data-thumbs=tall],[data-thumbs=side]).hall #raid :is(em,.s){display:none}body.thumbs:is([data-thumbs=tall],[data-thumbs=side]).hall #raid .rm{margin:0}
+body.thumbs:is([data-thumbs=tall],[data-thumbs=side]).hall #raid .player{display:none}      /* 自己的在下面那條 */
+body.thumbs:is([data-thumbs=tall],[data-thumbs=side]).hall #raid .prey .n{color:#fff}body.thumbs:is([data-thumbs=tall],[data-thumbs=side]).hall #raid .prey .n::after{content:"◆"}
+body.thumbs:is([data-thumbs=tall],[data-thumbs=side]).hall #bossCall{font-size:17px;max-width:calc(100vw - 24px);box-sizing:border-box;white-space:normal;text-align:center;width:max-content}
+body.thumbs:is([data-thumbs=tall],[data-thumbs=side]) .atag{display:none!important}      /* 名字與血量在上面那一行，場上的擠在一起讀不出來 */
+body.thumbs[data-thumbs=tall].hall #bossHud{inset:calc(var(--thumb-top) + 62px) 12px auto 12px;transform:none;width:auto;padding:5px 12px 6px}
+body.thumbs[data-thumbs=tall].hall #raid{inset:calc(var(--thumb-top) + 144px) 12px auto 12px;width:auto;grid-template-columns:repeat(5,1fr)}
+body.thumbs[data-thumbs=tall].hall #hpbox{display:flex;align-items:center;gap:10px;inset:calc(var(--thumb-top) + 190px) 12px auto 12px;transform:none;width:auto;padding:3px 10px}body.thumbs[data-thumbs=tall].hall #hpbox .bar{flex:1;margin:0}body.thumbs[data-thumbs=tall].hall :is(#combatTag,#craftStrip){display:none}
+body.thumbs[data-thumbs=tall].hall #bossCall{top:calc(var(--thumb-top) + 230px)}body.thumbs[data-thumbs=tall].hall #toast{top:calc(var(--thumb-top) + 282px)}
+body.thumbs[data-thumbs=side].hall #bossHud{inset:calc(var(--thumb-top) + 8px) calc(var(--thumb-right) + 72px) auto auto;transform:none;width:calc(100vw - var(--thumb-left) - var(--thumb-right) - 362px);min-width:270px;max-width:560px;padding:4px 12px 5px;box-sizing:border-box}
+body.thumbs[data-thumbs=side].hall :is(#bNum,#bMult){display:none}
+body.thumbs[data-thumbs=side].hall #raid:not([hidden]){padding:2px 10px 4px;gap:0 10px;top:calc(var(--thumb-top) + 57px);width:204px;grid-template-columns:repeat(2,1fr)}
+body.thumbs[data-thumbs=side].hall #hpbox{inset:auto auto calc(var(--thumb-bottom) + 10px) 50%;width:min(240px,var(--thumb-mid));box-sizing:border-box;padding:4px 10px 6px}
+body.thumbs[data-thumbs=side].hall #bossCall{top:calc(var(--thumb-top) + 84px);left:calc(50% + 40px);max-width:300px}body.thumbs[data-thumbs=side].hall #toast{top:calc(var(--thumb-top) + 138px)}
+/* 平板直放：沒有那麼寬 */
+@media (max-width:1000px){
+body.thumbs[data-thumbs=tablet].hall #bossHud{inset:calc(var(--thumb-top) + 68px) 12px auto auto;transform:none;box-sizing:border-box;width:calc(100vw - 244px)}
+body.thumbs[data-thumbs=tablet].hall #hpbox{left:296px;transform:none}
+body.thumbs[data-thumbs=tablet]:not(.pocket,.hall) #hpbox{left:304px;transform:none;width:200px}body.thumbs[data-thumbs=tablet]:not(.pocket,.hall) :is(#hpbox .line,#hpbox #craftStrip){white-space:nowrap}body.thumbs[data-thumbs=tablet]:not(.pocket,.hall) :is(#craftStrip,#combatTag:not(.on)){display:none}
+body.thumbs[data-thumbs=tablet]:not(.pocket,.hall) #title{max-width:286px}
+}
