@@ -1,0 +1,320 @@
+// 外殼和這一層之間的唯一接點。main.js 等幾個檔在固定的地方問它（SITE.host?.…）；沒有外殼時它不存在，一切照舊。
+// 外殼說的話只記成狀態，每一格再照狀態做事，所以誰先到、重複說幾次都沒關係。
+import { connectShell } from '../../../../shared/seed-port/scene-port.js';
+import { RAINS, WorldClock } from './clock.js';
+
+const TALK_KEY = 'KeyE';
+const DEED_KEY = 'KeyF'; // 旁邊的人可以說話時，順手的小事改用這個鍵
+const MAY_LEAVE_FOR = 8; // 提醒過之後，幾秒內再按一次就走
+const LONGEST_STEP = 1; // 切到別的分頁再回來，只當作過了一秒
+const NEARLY_DONE = 0.99;
+const FIRST_LOOK = 5; // 秒。進場後先讓人看一眼四周，才有人開口
+const NAMED_BY_SHELL = 4600; // 毫秒。剛進場時外殼會寫一次這裡的地名，這段時間自己的先不寫
+// main.js 開場時說的字 → 載入到幾成
+const SHARES = { 鋪地: 0.12, 叫醒牠們: 0.5, 點燈: 0.7, 等天黑: 0.8, 下一場雨: 0.88, 放晴: 0.94 };
+
+export class Host {
+  // npcs：這一段路可以打字說話的人；hasArrived：從另一段路走過來的
+  constructor({ leg, npcs, hasArrived }) {
+    Object.assign(this, { leg, hasArrived, mine: new Set(npcs) });
+    this.present = new Set(); // 外殼現在接手的人
+    this.talk = null; // { id, clear }
+    this.acts = new Map(); // 代號 → 等回答時的動作
+    this.speaking = new Set(); // 在想、有回答還沒聽、正在說
+    this.isPaused = true; // 玩家還在門口，或外殼正在問他別的事
+    this.wantsGuide = false;
+    this.phase = this.weather = this.part = null;
+    this.isActive = true; // 外殼有東西開著（選單、紀錄）的時候是 false
+    this.isMuted = false; // 玩家在外殼選了靜音
+    this.clock = new WorldClock();
+    this.shell = connectShell({
+      npcs,
+      progress: true,
+      acts: true,
+      steps: true,
+      areas: true,
+      talkKey: TALK_KEY,
+      onPresent: list => (this.present = new Set(list)),
+      onTalk: ({ open, npc, clear }) => (this.talk = open && npc ? { id: npc, clear } : null),
+      onThinking: (id, isOn, act) => (isOn ? this.acts.set(id, act ?? 'think') : this.acts.delete(id)),
+      onSpeaking: (id, isOn) => (isOn ? this.speaking.add(id) : this.speaking.delete(id)),
+      onTime: (phase, weather, part = null) => Object.assign(this, { phase, weather, part }),
+      onInput: isActive => (this.isActive = isActive),
+      onAudio: ({ muted }) => (this.isMuted = muted),
+      onGuide: isOn => (this.wantsGuide = isOn),
+      onHud: told => (this.hudTold = told),
+      onPause: isOn => {
+        this.isPaused = isOn;
+        this.#enterIfReady();
+      },
+    });
+    this.shell?.area(leg); // 外殼照這個換區。舊的外殼不認得，那時只有進來的那一段能打字說話
+  }
+
+  get isConnected() {
+    return this.shell !== null;
+  }
+
+  // ---- 開場
+
+  progress(text) {
+    if (Object.hasOwn(SHARES, text)) this.shell.progress(Math.min(NEARLY_DONE, SHARES[text]));
+    document.querySelector('#welcome').style.setProperty('--share', SHARES[text] ?? 0);
+  }
+
+  failed() {
+    this.shell.failed();
+  }
+
+  // 其他檔案都做好了。這些模組要等地圖載入以後才能讀，所以現在才拿
+  async begin(world) {
+    const [{ Company }, { TalkCamera }, { Guide }, { WeatherFade }] = await Promise.all([
+      import('./company.js'),
+      import('./talk-camera.js'),
+      import('./guide.js'),
+      import('./weather-fade.js'),
+    ]);
+    this.openHud = async () => {
+      const { SmallHud } = await import('./small-hud.js');
+      this.smallHud = new SmallHud({ player: this.player, townsfolk: this.townsfolk, fauna: this.fauna, stage: this.stage, exits: this.exits, guide: this.guide });
+    };
+    Object.assign(this, world);
+    const { townsfolk, player, stage, exits } = world;
+    this.company = new Company(world);
+    this.camera = new TalkCamera({ camera: stage.camera, meshes: stage.places.meshes, townsfolk, player });
+    this.guide = new Guide({ player, exits, done: townsfolk.deeds, comesFromEnd: world.comesFromEnd });
+    this.weatherFade = new WeatherFade(stage.atmosphere.sky);
+    townsfolk.silence = Infinity; // 玩家還在門口，先不要有人開口：那句話沒有人聽得到
+    const talkToNearest = townsfolk.talkToNearest.bind(townsfolk);
+    townsfolk.talkToNearest = (...said) => {
+      this.shell.did('talk');
+      return talkToNearest(...said);
+    };
+    this.keyHint = document.querySelector('#act kbd');
+    addEventListener('keydown', event => this.#press(event), true); // 比原本的 E 早收到
+    // iPhone、iPad 上連按會選到字、跳出放大鏡，光靠 CSS 擋不住。走路和按鈕聽的是 pointer 事件，不受影響
+    for (const id of ['view', 'stick', 'dash', 'act']) document.querySelector(`#${id}`).addEventListener('touchstart', event => event.preventDefault(), { passive: false });
+    // 看作者頁的時候畫面停住，beforeFrame 不會跑：外殼的按鈕要另外收
+    document.querySelector('#credits-open').addEventListener('click', () => this.shell.busy(true));
+    document.querySelector('#credits').addEventListener('close', () => this.shell.busy(false));
+  }
+
+  // 門開了。外殼不擋著的時候才真的走進去
+  gate(onEnter) {
+    const enter = () => {
+      if (this.isInside) return;
+      this.isInside = true;
+      this.#followWorld(false);
+      this.townsfolk.silence = FIRST_LOOK;
+      const welcome = document.querySelector('#welcome');
+      welcome.classList.add('off');
+      welcome.inert = true;
+      setTimeout(() => (welcome.hidden = true), 900);
+      if (!this.hasArrived) {
+        document.body.classList.add('arriving');
+        setTimeout(() => document.body.classList.remove('arriving'), NAMED_BY_SHELL);
+      }
+      onEnter();
+    };
+    this.enter = enter;
+    this.shell.progress(1);
+    this.#enterIfReady();
+    return enter;
+  }
+
+  #enterIfReady() {
+    if (!this.isPaused) this.enter?.();
+  }
+
+  // 外殼的靜音：整層都不出聲。這一層自己「關聲音」的選擇不動。聲音要玩家碰過畫面才會有，所以每一格看
+  #mute() {
+    const gain = this.sound.output?.gain;
+    if (!gain) return;
+    this.loudness ??= gain.value;
+    const wanted = this.isMuted ? 0 : this.loudness;
+    if (gain.value !== wanted) gain.value = wanted;
+  }
+
+  // ---- 每一格
+
+  // 玩家現在不能走
+  get holdsPlayer() {
+    return Boolean(this.talk) || this.isPaused || !this.isActive;
+  }
+
+  get isTalking() {
+    return Boolean(this.talk);
+  }
+
+  // 在這一格開頭叫：時刻、天氣、誰在旁邊、誰要留下來
+  beforeFrame(dt) {
+    if (!this.isInside) return;
+    const now = performance.now();
+    const seconds = Math.min(LONGEST_STEP, (now - (this.before ?? now)) / 1000);
+    this.before = now;
+    this.#followWorld(true, seconds);
+    this.weatherFade.update(seconds);
+    this.#mute();
+    const { company, player, controls, game, shell } = this;
+    shell.busy(this.isLeaving || this.isReading() || player.isDown);
+    const near = company.look(this.present);
+    shell.near(near?.info.id ?? null);
+    shell.carries(this.townsfolk.deeds.size > 0); // 做過的小事只留在這一頁，離開前外殼提醒一次
+    this.#tellWhere();
+    const partner = this.talk && company.of(this.talk.id);
+    if (partner !== this.partner) {
+      if (partner) {
+        controls.letGo();
+        game.autoWalk = null;
+        this.townsfolk.known.add(partner.info.id); // 說過話了，不再是第一次見面
+        partner.met++;
+      }
+      this.partner = partner;
+      document.body.classList.toggle('talking', Boolean(partner));
+    }
+    company.hold(dt, { talking: partner, quiet: this.#quiet(), acts: this.acts });
+    this.#countSteps(dt);
+    this.#sayIfAlone(near);
+    this.warnedFor = Math.max(0, (this.warnedFor ?? 0) - dt);
+    this.guide.isWanted = this.wantsGuide;
+    const isCovered = this.holdsPlayer || this.isReading();
+    const yaw = this.view.yaw + this.view.glance.yaw;
+    this.guide.update(dt, yaw, isCovered);
+    this.#showHud(dt, yaw, isCovered);
+  }
+
+  // 在平常的鏡頭之後叫
+  afterCamera(dt) {
+    if (!this.isInside) return;
+    const { camera, partner, player } = this;
+    const isShown = partner?.body?.mesh.visible;
+    if (isShown && this.talk && (camera.person !== partner || camera.clear !== (this.talk.clear ?? 0.7))) camera.begin(partner, this.talk.clear);
+    else if (!isShown && camera.person) camera.end();
+    if (!partner) camera.prepare(this.company.near);
+    camera.update(dt, partner ? this.acts.has(partner.info.id) : false);
+    player.isHidden = camera.isClose; // 鏡頭就在兩個人中間，自己會擋住
+  }
+
+  // 小地圖、目標、血量。外殼說過要放在哪裡才有；舊的外殼不會說
+  #showHud(dt, yaw, isCovered) {
+    if (!this.hudTold) return;
+    if (!this.smallHud) {
+      this.openHud?.();
+      this.openHud = null;
+      return;
+    }
+    if (this.smallHud.told !== this.hudTold) this.smallHud.tell(this.hudTold);
+    this.smallHud.update(dt, { yaw, isCovered, present: this.present });
+  }
+
+  // 還沒聽完的人
+  #quiet() {
+    return new Set([...this.speaking, ...this.acts.keys()]);
+  }
+
+  #followWorld(isSeen, seconds = 0) {
+    const { game, clock, journey } = this;
+    if (this.phase !== clock.phase || this.part !== clock.part) {
+      const hour = clock.hear(this.phase, this.part, game.hour, isSeen);
+      if (clock.isLed) journey.end();
+      if (hour !== game.hour) this.#jumpTo(hour, isSeen);
+    }
+    game.isFrozen = clock.isLed;
+    if (clock.isLed && seconds && !this.isJumping) {
+      const hour = clock.update(seconds, game.hour);
+      if (hour < game.hour - 12) game.day++;
+      game.hour = hour;
+    }
+    if (this.weather === this.heardWeather) return;
+    this.heardWeather = this.weather;
+    const rains = Object.hasOwn(RAINS, this.weather ?? '') && RAINS[this.weather];
+    if (game.isRaining === rains) return;
+    game.isRaining = rains;
+    if (isSeen) this.weatherFade.isWanted = true;
+    else game.snap = true;
+  }
+
+  // 差太多小時，慢慢過去會看到整個晚上飛過：暗一下，再亮起來就是新的時刻
+  #jumpTo(hour, isSeen) {
+    const jump = () => {
+      Object.assign(this.game, { hour, snap: true });
+      this.isJumping = false;
+    };
+    this.isJumping = true;
+    if (isSeen) this.hud.fadeThrough(jump);
+    else jump();
+  }
+
+  // 每個人站在哪、在做什麼，伺服器的敘事才接得上畫面。舊的 port 沒有這一項
+  #tellWhere() {
+    if (!this.shell.at) return;
+    for (const person of this.townsfolk.people) {
+      if (!this.mine.has(person.info.id)) continue;
+      const isThere = !person.isHome && !person.isOff && (person.isSettled || person.seatedOn);
+      const pose = this.company.waits.get(person)?.pose ?? person.pose;
+      this.shell.at(person.info.id, isThere ? pose : null);
+    }
+  }
+
+  // 教學要知道玩家走過路。每次走都說，一秒最多一次
+  #countSteps(dt) {
+    const { player } = this;
+    this.stood ??= { x: player.x, y: player.y };
+    this.restFor = (this.restFor ?? 0) - dt;
+    if (this.restFor > 0 || Math.hypot(player.x - this.stood.x, player.y - this.stood.y) < 0.6) return;
+    this.stood = null;
+    this.restFor = 1;
+    this.shell.did('walk');
+  }
+
+  // 走到另一段路，外殼還沒跟過來：旁邊的人本來可以打字說話，現在不行。說一次
+  #sayIfAlone(near) {
+    const { nearest } = this.townsfolk;
+    if (this.shell.follows || this.hasSaid || !this.hasArrived || near || this.present.size || !nearest || !this.mine.has(nearest.info.id)) return;
+    if (this.holdsPlayer || this.isLeaving || this.isReading() || this.player.isDown) return;
+    this.hasSaid = true;
+    this.hud.say('這裡還不能打字說話，走回去就可以。', 6);
+  }
+
+  // ---- 說話和小事
+
+  // 原本的招呼、台詞要不要出聲：說話時、那個人在想或還有話沒說完時，都安靜
+  hushes(name) {
+    if (this.talk) return true;
+    return Boolean(name) && [...this.#quiet()].some(id => this.company?.of(id)?.info.name === name);
+  }
+
+  // 原本的那顆按鈕要寫什麼。跟旁邊這個人說話的事歸外殼，其他的照舊
+  offerText(offer) {
+    const { near } = this.company;
+    const isTheirs = this.holdsPlayer || (near && offer?.person === near);
+    const key = near ? 'F' : 'E';
+    if (this.keyHint.textContent !== key) this.keyHint.textContent = key;
+    this.hasOffer = Boolean(offer) && !isTheirs;
+    return this.hasOffer ? offer.text : null;
+  }
+
+  #press(event) {
+    if (event.metaKey || event.ctrlKey || event.altKey || !this.isInside || this.holdsPlayer || this.isReading()) return;
+    const { near } = this.company;
+    if (!near) return;
+    if (event.code === DEED_KEY && this.hasOffer) {
+      event.stopImmediatePropagation();
+      if (!event.repeat) this.deeds.act();
+    }
+    if (event.code !== TALK_KEY) return;
+    if (event.repeat || this.shell.meet(near.info.id)) event.stopImmediatePropagation();
+  }
+
+  // 要走去另一段路。問了還沒聽到回答的，先說一聲；再按一次就走
+  mayLeave() {
+    const [id] = this.#quiet();
+    if (id && !(this.warnedFor > 0)) {
+      this.warnedFor = MAY_LEAVE_FOR;
+      this.hud.say(`${this.company.of(id).info.name}${this.acts.has(id) ? '還在想' : '還有話沒說完'}。再按一次就走。`, 5);
+      return false;
+    }
+    this.isLeaving = true;
+    return true;
+  }
+}

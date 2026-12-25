@@ -1,0 +1,340 @@
+// 玩家：走路、碰撞、過橋、受傷。外形與動作見 people/。
+import { MAP } from '../legs/current.js';
+import { stopAtWall } from '../lib/walls.js';
+import { TAU, clamp, easeFactor, lerp, smoothstep, wrapAngle, distance } from '../lib/math.js';
+import {
+  ROAD_LENGTH,
+  SPOTS,
+  STOPS,
+  distanceToStream,
+  groundHeight,
+  insideBox,
+  isInLake,
+  nearestOnRoad,
+  pointOnRoad,
+  surfaceAt,
+  WADES_TO,
+  waterDepth,
+} from '../terrain/land.js';
+import { HELD_IN, Person, blanketFor } from '../people/person.js';
+import { groundUnder } from '../beasts/footing.js';
+import { floorHeight, isInWalls, isOnDeck, deckSurface } from '../places/floors.js';
+import { trunksNear } from '../terrain/planting.js';
+
+export const STROLL_SPEED = 1.7; // 慢慢走：輕推搖桿，或按住 C
+export const WALK_SPEED = 2.55; // 平常前進是快步走
+export const RUN_SPEED = 6.2; // 按跑才是跑
+const BODY_RADIUS = 0.3;
+const RAIL = 0.07;
+const CARRIED = ['basket']; // 這些姿勢邊走邊拿著
+const KNOCK_BACK = 6.5;
+const NEARBY = 3; // 站不住的時候，先在這麼近的地方找
+const MAP_EDGE = 160; // 地圖邊緣留這麼寬，才看不到盡頭
+const SAFE_AREAS = MAP.safeAreas.map(([id, radius]) => ({ spot: SPOTS[id], radius }));
+const REST_STOPS = MAP.restStops; // 倒下後在最近走過的這一處醒來
+
+// 走不過去的水；站在橋板、船上不算
+export const isWater = (x, y) => !isOnDeck(x, y) && (distanceToStream(x, y) < 3.1 || isInLake(x, y) || waterDepth(x, y) > WADES_TO);
+
+export class Player {
+  // solids、walls：擋路的圓和直線；people：居民，也擋路；whyBlocked(x, y)：這裡不能去的原因，可以去就是 null；isDangerous(x, y)：安全範圍裡的例外；
+  // onBlocked、onHurt、onFall：要讓畫面知道的事
+  constructor(options) {
+    Object.assign(this, options);
+    this.x = 0;
+    this.y = 0;
+    this.height = 0;
+    this.heading = 0;
+    this.brace = 0;
+    this.speed = 0;
+    this.wantsToMove = false; // 正在推搖桿或按著方向鍵
+    this.lean = 0;
+    this.life = 100;
+    this.isDown = false;
+    this.isSafe = true;
+    this.isHidden = false;
+    this.along = 0; // 路上第幾公尺
+    this.offRoad = 0;
+    this.push = { x: 0, y: 0 };
+    this.secondsSinceHurt = Infinity;
+    this.metWalls = new Set(); // 哪幾種擋法說過了
+    this.lastDry = null; // 最後一次站在乾地上的位置
+    this.seat = null; // 坐著的時候在哪；由 deeds.js 決定
+    this.pose = 'stand'; // 站著時手上在做什麼，由 deeds.js 決定
+    this.lastStep = 0;
+    this.figure = new Person('traveller', { detail: this.quality.people.player, name: 'player' });
+    this.figure.mesh.castShadow = this.figure.mesh.receiveShadow = Boolean(this.quality.shadows);
+    this.figure.mesh.frustumCulled = false;
+    this.scene.add(this.figure.mesh);
+  }
+
+  placeOnRoad(along, right = 0, facesBack = false) {
+    const p = pointOnRoad(along, right);
+    this.seat = null;
+    this.x = p.x;
+    this.y = p.y;
+    this.heading = Math.atan2(p.ty, p.tx) + (facesBack ? Math.PI : 0);
+    this.speed = 0;
+    this.#locate();
+  }
+
+  // 這一點站不站得了人：水、地圖邊界、不能進去的地方、房子和東西、欄杆，一起看。橋和踏石上可以
+  canStandAt(x, y) {
+    if (![x, y].every(Number.isFinite) || this.#whyNot(x, y) || this.#isInWater({ x, y })) return false;
+    if ([...this.solids, ...trunksNear(x, y)].some(solid => Math.hypot(solid.x - x, solid.y - y) < solid.radius + BODY_RADIUS - 0.01))
+      return false;
+    return !this.walls.some(wall => {
+      const along = (x - wall.x) * wall.tx + (y - wall.y) * wall.ty;
+      return along > 0 && along < wall.length && Math.abs((y - wall.y) * wall.tx - (x - wall.x) * wall.ty) < BODY_RADIUS;
+    });
+  }
+
+  // 開場擺人：重新整理的位置經過取整，也可能本來就在船上、椅子上，那裡不一定站得住。
+  // 依序試：原地、旁邊幾公尺、沿著路往兩邊找。都不行回傳 false
+  settleAt(x, y, heading) {
+    const spot =
+      [x, y].every(Number.isFinite) ? (this.#standNear(x, y) ?? this.#standOnRoadNear(x, y)) : null;
+    if (!spot) return false;
+    Object.assign(this, spot, { seat: null, speed: 0, height: 0 });
+    if (Number.isFinite(heading)) this.heading = heading;
+    this.lastDry = { ...spot };
+    this.#locate();
+    return true;
+  }
+
+  #standNear(x, y) {
+    if (this.canStandAt(x, y)) return { x, y };
+    for (let away = 0.15; away < NEARBY; away += 0.25)
+      for (let turn = 0; turn < 24; turn++) {
+        const at = { x: x + away * Math.cos((turn / 24) * TAU), y: y + away * Math.sin((turn / 24) * TAU) };
+        if (this.canStandAt(at.x, at.y)) return at;
+      }
+    return null;
+  }
+
+  #standOnRoadNear(x, y) {
+    const { along } = nearestOnRoad(x, y);
+    for (let away = 0; away < ROAD_LENGTH; away += 0.5)
+      for (const at of [along - away, along + away]) {
+        if (at < 0 || at > ROAD_LENGTH) continue;
+        const p = pointOnRoad(at);
+        if (this.canStandAt(p.x, p.y)) return { x: p.x, y: p.y };
+      }
+    return null;
+  }
+
+  #isInWater(at) {
+    return isWater(at.x, at.y) && !this.#positionOnBridge(at).isOn;
+  }
+
+  nudge(dx, dy) {
+    this.x += dx;
+    this.y += dy;
+  }
+
+  #whyNot(x, y) {
+    return this.whyBlocked(x, y) ?? (insideBox(x, y, MAP_EDGE) ? null : '再過去還沒有路。');
+  }
+
+  // intent：{ forward, right, runs }；yaw：鏡頭朝哪
+  update(dt, intent, yaw) {
+    const before = { x: this.x, y: this.y };
+    this.#steer(dt, intent, yaw);
+    if (this.seat && (this.speed < 0.5 || this.seat.moves))
+      Object.assign(this, { x: this.seat.x, y: this.seat.y, heading: this.seat.heading });
+    else this.#pushOutOfSolids();
+    this.#stopAtFences(before);
+    // 兩個擋人的圓之間有時露出屋角。用已登記的屋身守住視線起點，舊位置在裡面仍能走出來。
+    if (!this.seat && isInWalls(this.x, this.y) && !isInWalls(before.x, before.y)) Object.assign(this, before);
+    this.#stayOnLand(before);
+    this.#locate();
+    this.#recover(dt);
+    this.#lieDown(dt);
+    this.#showFigure();
+    this.figure.hold(this.speed < 1 || CARRIED.includes(this.pose) ? HELD_IN[this.pose] : null);
+    // 泥地、涉水和撞牆都會吃掉一部分步幅；被推走或坐船不算自己走。
+    const travel = Math.hypot(this.x - before.x, this.y - before.y);
+    const pace = dt > 0 ? Math.min(this.speed, travel / dt) : 0;
+    // 真的被擋住才縮肩。轉身、放鍵後的慣性、坐車和受擊都不算。
+    const pressing = (intent.forward || intent.right) && !this.seat && !this.isDown &&
+      this.secondsSinceHurt > .5 && Math.abs(this.lean) < .6 && this.speed > .6 && pace < .22;
+    this.brace += ((pressing ? 1 : 0) - this.brace) * easeFactor(dt, pressing ? 10 : 6);
+    this.figure.update(dt, pace, this.pose, {
+      brace: this.brace,
+      bank: this.lean * Math.min(1, this.speed / 5),
+      groundUnder:
+        this.lying > 0 || this.isOnBridge || this.seat?.lift || this.seat?.height ? null : groundUnder(this.figure.mesh, floorHeight),
+      seat: this.#seatUnder(),
+    });
+    this.#step(pace);
+  }
+
+  // 坐在多高的地方，換成身體自己的公尺
+  #seatUnder() {
+    if (!this.seat || this.speed > 0.5) return null;
+    if (this.seat.onGround) return { isGround: true };
+    if (!this.seat.sits) return null;
+    const { height, footing, isAstride } = this.seat.sits;
+    const local = value => (value - this.figure.mesh.position.y) / this.figure.mesh.scale.y;
+    return { up: local(height), footing: footing === undefined ? undefined : local(footing), isAstride };
+  }
+
+  #steer(dt, { forward, right, runs, strolls }, yaw) {
+    const amount = Math.min(1, Math.hypot(forward, right));
+    const wantsToMove = amount > 0.08 && !this.isDown;
+    this.wantsToMove = wantsToMove;
+    const topSpeed = runs ? RUN_SPEED : WALK_SPEED;
+    // 搖桿推一半以下是走路，推到底才是平常的速度
+    const eased = amount < 0.5 ? STROLL_SPEED * amount * 2 : lerp(STROLL_SPEED, topSpeed, amount * 2 - 1);
+    const wanted = wantsToMove ? (strolls ? STROLL_SPEED * amount : eased) : 0;
+    this.speed += (wanted - this.speed) * easeFactor(dt, wanted > this.speed ? 2.8 : 6); // 起步先走一兩步才跑起來
+    let stride = 1;
+    this.lean = 0;
+    if (wantsToMove) {
+      const turn = wrapAngle(yaw + Math.atan2(-right, forward) - this.heading);
+      // 掉頭先收步，身體轉回前進方向才重新放開；小幅修正方向不減速。
+      const limit = dt * 9;
+      this.heading += clamp(turn * easeFactor(dt, 12), -limit, limit);
+      stride = 1 - 0.84 * smoothstep(0.45, 2.2, Math.abs(turn));
+      this.lean = turn;
+    }
+    const wading = smoothstep(0.05, WADES_TO, waterDepth(this.x, this.y));
+    const pace = stride * this.speed * (1 - 0.32 * surfaceAt(this.x, this.y, 'mud')) * (1 - 0.42 * wading);
+    this.x += (Math.cos(this.heading) * pace + this.push.x) * dt;
+    this.y += (Math.sin(this.heading) * pace + this.push.y) * dt;
+    this.push.x *= Math.exp(-dt * 5);
+    this.push.y *= Math.exp(-dt * 5);
+  }
+
+  #pushOutOfSolids() {
+    for (const solid of [...this.solids, ...this.people.solids, ...trunksNear(this.x, this.y)]) {
+      const away = distance(this, solid);
+      const reach = solid.radius + BODY_RADIUS;
+      if (away >= reach || away < 0.001) continue;
+      this.x = solid.x + ((this.x - solid.x) / away) * reach;
+      this.y = solid.y + ((this.y - solid.y) / away) * reach;
+    }
+  }
+
+  #stopAtFences(before) {
+    let says = null; // 每種擋法自己說該怎麼走；沒說的（院子的矮牆）就安靜擋著
+    for (const wall of this.walls) if (stopAtWall(this, before, wall, BODY_RADIUS + RAIL)) says ??= wall.says;
+    if (!says || this.metWalls.has(says)) return;
+    this.metWalls.add(says);
+    this.onBlocked(says);
+  }
+
+  #positionOnBridge({ x, y } = this) {
+    const { bridge } = this;
+    if (!bridge) return { along: 0, isOn: false };
+    const dx = x - bridge.x;
+    const dy = y - bridge.y;
+    const along = dx * bridge.tx + dy * bridge.ty;
+    const across = dx * bridge.ty - dy * bridge.tx;
+    const isOn = Math.abs(along) < bridge.halfLength && Math.abs(across) < bridge.halfWidth + 0.25;
+    return { along, isOn };
+  }
+
+  #stayOnLand(before) {
+    const { bridge } = this;
+    const { along, isOn } = this.#positionOnBridge();
+    this.isOnBridge = isOn;
+    if (!isOn && !this.seat && isWater(this.x, this.y)) {
+      // 退一步。退一步還在水裡（不管怎麼掉進去的），就回到最後一次站穩的地方；連那個都沒有，回到路上
+      const { x, y } = this.#isInWater(before) ? (this.lastDry ?? this.#standOnRoadNear(this.x, this.y) ?? before) : before;
+      Object.assign(this, { x, y });
+      this.speed *= 0.5;
+      this.onBlocked(MAP.waterWarning ?? '水太急。沿路找橋。');
+    } else if (!this.seat) this.lastDry = { x: this.x, y: this.y };
+    const blocked = this.#whyNot(this.x, this.y);
+    if (blocked) {
+      // 退一步還是在不能站的地方，就換到旁邊站得住的地方，不然會永遠卡著
+      const isStuck = !this.seat && this.#whyNot(before.x, before.y);
+      Object.assign(this, (isStuck && (this.#standNear(this.x, this.y) ?? this.#standOnRoadNear(this.x, this.y))) || before);
+      this.speed = 0;
+      this.onBlocked(blocked);
+    }
+    const ontoDeck = isOn ? smoothstep(bridge.halfLength, bridge.halfLength - 0.9, Math.abs(along)) : 0;
+    const floor = floorHeight(this.x, this.y);
+    // seat.height：跳在半空中，高度由外面給
+    this.height = this.seat?.height ?? (isOn ? lerp(floor, bridge.height, ontoDeck) : floor) + (this.seat?.lift ?? 0);
+  }
+
+  #locate() {
+    const nearest = nearestOnRoad(this.x, this.y);
+    this.along = nearest.along;
+    this.offRoad = nearest.distance;
+    this.height ||= floorHeight(this.x, this.y);
+    this.isSafe = SAFE_AREAS.some(({ spot, radius }) => distance(this, spot) < radius) && !this.isDangerous?.(this.x, this.y);
+  }
+
+  #recover(dt) {
+    this.secondsSinceHurt += dt;
+    if (this.life >= 100 || this.isDown || this.secondsSinceHurt < 4) return;
+    this.life = Math.min(100, this.life + dt * (this.isSafe ? 26 : 5));
+  }
+
+  // 這裡沒有戰鬥：受傷會被推開、慢慢恢復；倒下就在上一個安全的地方醒來
+  hurt(damage, from, attacker) {
+    if (this.isDown || this.isSafe) return;
+    const away = distance(this, from) || 1;
+    this.push.x = ((this.x - from.x) / away) * KNOCK_BACK;
+    this.push.y = ((this.y - from.y) / away) * KNOCK_BACK;
+    this.life -= damage;
+    this.secondsSinceHurt = 0;
+    this.sound.at('hit', this);
+    this.onHurt();
+    if (this.life > 0) return;
+    this.isDown = true;
+    const wakeAt = STOPS.findLast(stop => REST_STOPS.includes(stop.id) && stop.along <= this.along + 5) ?? STOPS[0];
+    this.onFall(wakeAt, attacker);
+  }
+
+  wakeUp(stop) {
+    this.placeOnRoad(stop.along + 3);
+    this.life = 100;
+    this.isDown = false;
+  }
+
+  #step(pace) {
+    if (this.figure.steps === this.lastStep) return;
+    this.lastStep = this.figure.steps;
+    if (pace > 0.6) this.sound.at('step', this, this.#surfaceUnderfoot());
+  }
+
+  #surfaceUnderfoot() {
+    if (this.isOnBridge) return MAP.paving || MAP.marsh ? 'road' : 'wood';
+    // 與水紋同一隻靴子，不拿兩腳中間的草脊當車轍。
+    const side = this.figure.steps % 2 ? .12 : -.12;
+    const x = this.x + side * Math.sin(this.heading), y = this.y - side * Math.cos(this.heading);
+    if (isOnDeck(x, y)) return deckSurface(x, y);
+    if (floorHeight(x, y) > groundHeight(x, y) + .1) return 'wood';
+    if (waterDepth(x, y) > .06) return 'water';
+    return this.footingSound(x, y);
+  }
+
+  // 躺在草地上：慢慢放平。睡了一陣子，有人來蓋了一條毯子
+  #lieDown(dt) {
+    const isLying = this.pose === 'nap' && this.speed < 0.5;
+    this.lying = clamp((this.lying ?? 0) + (isLying ? dt / 1.4 : -dt / 0.9), 0, 1);
+    this.asleepFor = isLying ? (this.asleepFor ?? 0) + dt : 0;
+    if (this.asleepFor > 8 && !this.blanket) {
+      this.blanket = blanketFor('traveller');
+      this.blanket.rotation.y = 0;
+      this.scene.add(this.blanket);
+    }
+    if (!this.blanket) return;
+    this.blanket.visible = this.asleepFor > 8 && !this.isHidden;
+    const back = 0.62;
+    this.blanket.position.set(this.x - Math.cos(this.heading) * back, this.height, -(this.y - Math.sin(this.heading) * back));
+    this.blanket.rotation.y = this.heading + Math.PI / 2;
+  }
+
+  #showFigure() {
+    const { mesh } = this.figure;
+    const flat = smoothstep(0, 1, this.lying);
+    mesh.visible = !this.isHidden;
+    mesh.position.set(this.x, this.height + 0.13 * flat, -this.y);
+    mesh.rotation.set((-Math.PI / 2) * flat, this.heading + Math.PI / 2, 0, 'YXZ');
+  }
+}

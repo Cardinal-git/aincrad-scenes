@@ -1,0 +1,31 @@
+{
+  "$schema": "../../../shared/sky/sky-preset.schema.json",
+  "id": "floor-001-wilds",
+  "floor": 1,
+  "name": { "zh": "第 1 層・野外", "en": "Floor 001 · Wilds" },
+  "notes": "初秋的草原：白天偏暖的淺藍，傍晚從外緣橫射進來的光把草染成金色，夜裡留一點藍。",
+  "dome": {
+    "heightM": 420,
+    "edgeFeatherM": 320,
+    "seams": 0,
+    "lightingFrom": "dome",
+    "areas": [{ "shape": "disk", "center": [0, 0], "radiusM": 4950, "show": "projection" }]
+  },
+  "atmosphere": {
+    "turbidity": 1.5,
+    "rayleigh": 1.05,
+    "exposure": 1.0,
+    "tint": "#fffaf2",
+    "gradient": {
+      "mix": 0.30,
+      "day": { "zenith": "#2b74c6", "horizon": "#bfe2f3" },
+      "dusk": { "zenith": "#2c3560", "horizon": "#f0a066" },
+      "night": { "zenith": "#070c1f", "horizon": "#182a4c" }
+    }
+  },
+  "fog": { "color": null, "density": 0.0013, "horizonHaze": 0.38 },
+  "clouds": { "coverage": 0.30, "density": 0.86, "speed": 0.8, "altitudeM": 1500, "windDeg": 248, "color": "#fffdf8" },
+  "weather": { "type": "clear", "intensity": 0 },
+  "stars": { "brightness": 1.25, "milkyWay": 1.3 },
+  "moon": { "glow": 1.05 }
+}

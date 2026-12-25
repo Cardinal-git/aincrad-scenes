@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "note": "第 1 層西北門到霍倫卡的野外作息。3D 與文字版共用。from 是動身的時刻（24 小時制），沒列到的時刻沿用前一條；下雨改用 rain。say 是玩家在場時看得到、聽得到的事。",
+  "periods": { "dawn": 5, "day": 8, "dusk": 16.5, "night": 18.7 },
+  "groups": [
+    { "id": "boars", "kind": "boar", "name": "青野豬群", "count": 5, "pace": 2.0,
+      "plan": [
+        { "from": 4.7, "at": "log-bridge", "doing": "drink", "say": "五頭野豬擠在獨木橋邊喝水，一頭站在橋頭，不讓路。" },
+        { "from": 7.6, "at": "herd-meadow", "doing": "graze", "say": "野豬散在草地上低頭吃草，偶爾有一頭抬起頭看你。" },
+        { "from": 16.2, "at": "wallow", "doing": "wallow", "say": "野豬在泥塘裡打滾，泥點甩到岸上。" },
+        { "from": 19.6, "at": "field", "doing": "raid", "say": "菜田裡有拱土聲。五個黑影把菜根一條條翻出來。" }
+      ],
+      "rain": [ { "from": 0, "at": "wallow", "doing": "huddle", "say": "整群野豬擠在泥塘裡，背上的雨水冒著白氣。" } ] },
+    { "id": "sow", "kind": "boar", "name": "帶崽的母豬", "count": 4, "young": 3, "pace": 1.6,
+      "plan": [
+        { "from": 5.4, "at": "wallow", "doing": "wallow", "say": "母豬側躺在泥裡，三隻帶條紋的小豬在牠肚子邊拱來拱去。" },
+        { "from": 18.7, "at": "copse", "doing": "sleep", "say": "樹叢裡有均勻的呼吸聲，是母豬和小豬。" }
+      ],
+      "rain": [ { "from": 0, "at": "wallow", "doing": "huddle", "say": "小豬躲在母豬肚子底下避雨。" } ] },
+    { "id": "wolves", "kind": "wolf", "name": "灰狼", "count": 4, "pace": 3.2,
+      "plan": [
+        { "from": 4.6, "at": "wolf-den", "doing": "sleep", "say": "坡線上站著一隻灰狼，一直看著路。其他幾隻趴在窩口睡。" },
+        { "from": 16.4, "at": "wolf-crest", "doing": "howl", "say": "丘頂站起四個影子。其中一隻仰起頭。" },
+        { "from": 18.9, "at": "field-copse", "doing": "stalk", "say": "菜田外的樹叢裡有幾點反光，跟著野豬移動。" }
+      ],
+      "rain": [ { "from": 0, "at": "wood-edge", "doing": "shelter", "say": "林緣的樹下縮著幾隻濕透的狼，離路很近。" } ] },
+    { "id": "wasps", "kind": "wasp", "name": "巨蜂", "count": 6, "pace": 5,
+      "plan": [
+        { "from": 8, "at": "bee-tree", "doing": "forage", "say": "蜂從枯樹裡出來，排成一條線往菜田去，回來時抓著毛蟲。" },
+        { "from": 16.5, "at": "bee-tree", "doing": "home", "say": "蜂一隻隻鑽回枯樹。" },
+        { "from": 18.7, "at": "bee-tree", "doing": "still", "say": "枯樹裡嗡嗡響，一隻也沒出來。" }
+      ],
+      "rain": [ { "from": 0, "at": "bee-tree", "doing": "crowd", "say": "整窩蜂都在枯樹裡，聲音比平常低，也比平常近。" } ] },
+    { "id": "worms", "kind": "worm", "name": "土蠕蟲", "count": 3, "pace": 0,
+      "plan": [
+        { "from": 5, "at": "worm", "doing": "cast", "say": "路邊多了幾堆新翻的濕土，還在往下掉。" },
+        { "from": 8, "at": "worm", "doing": "under", "say": "土堆已經乾了。踩上去是軟的。" }
+      ],
+      "rain": [ { "from": 0, "at": "worm", "doing": "surface", "say": "土堆頂上伸出幾截濕亮的身體，朝著雨慢慢擺。" } ] }
+  ]
+}
