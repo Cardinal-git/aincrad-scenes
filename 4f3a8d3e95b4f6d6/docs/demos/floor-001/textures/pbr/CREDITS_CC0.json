@@ -1,0 +1,54 @@
+{
+  "cobble": {
+    "id": "cobblestone_floor_02",
+    "maps": {
+      "diff": "cobble_diff.webp",
+      "nor": "cobble_nor.webp",
+      "rough": "cobble_rough.webp"
+    }
+  },
+  "castle_stone": {
+    "id": "castle_brick_01",
+    "maps": {
+      "diff": "castle_stone_diff.webp",
+      "nor": "castle_stone_nor.webp",
+      "rough": "castle_stone_rough.webp"
+    }
+  },
+  "plaster": {
+    "id": "beige_wall_001",
+    "maps": {
+      "diff": "plaster_diff.webp",
+      "nor": "plaster_nor.webp",
+      "rough": "plaster_rough.webp"
+    }
+  },
+  "roof": {
+    "id": "clay_roof_tiles",
+    "maps": {
+      "diff": "roof_diff.webp",
+      "nor": "roof_nor.webp",
+      "rough": "roof_rough.webp"
+    }
+  },
+  "dark_iron": {
+    "id": "metal_plate",
+    "maps": {
+      "diff": "dark_iron_diff.webp",
+      "nor": "dark_iron_nor.webp",
+      "rough": "dark_iron_rough.webp"
+    }
+  },
+  "oak_wood": {
+    "id": "dark_wood",
+    "maps": {
+      "diff": "oak_wood_diff.webp",
+      "nor": "oak_wood_nor.webp",
+      "rough": "oak_wood_rough.webp"
+    }
+  },
+  "hdri": {
+    "id": "kloofendal_48d_partly_cloudy_puresky",
+    "file": "aincrad_sky_1k.hdr"
+  }
+}

@@ -1,0 +1,54 @@
+/* 手機與平板的拇指操作（touch-controls.js 才會用到）。顏色用下面幾個變數換；位置與大小由 layout.js 算，不要在這裡改。
+   鈕要在雪地、草地、夜裡都看得到：暖白的圈外面再一圈深色。不用模糊背景，手機每一格都要重畫。AI-assisted；human_reviewed: false */
+.tc{--tc-ink:7,21,28;--tc-line:#fff9ee;--tc-mark:#ffb454;--tc-font:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  position:fixed;inset:0;z-index:7;pointer-events:none;color:var(--tc-line);font-family:var(--tc-font);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.tc[hidden],.tc [hidden]{display:none!important}
+.tc-safe{position:fixed;left:0;top:0;visibility:hidden;padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
+
+/* 搖桿：按著才有。推到底變成跑：整圈亮起來 */
+.tc-stick{position:absolute;left:0;top:0;width:0;height:0;visibility:hidden}
+.tc-stick.on{visibility:visible}
+.tc-stick::before{content:"";position:absolute;box-sizing:border-box;width:calc(var(--tc-reach)*2 + 24px);height:calc(var(--tc-reach)*2 + 24px);left:calc(var(--tc-reach)*-1 - 12px);top:calc(var(--tc-reach)*-1 - 12px);border-radius:50%;border:2px solid rgba(255,249,238,.72);box-shadow:0 0 0 1.5px rgba(var(--tc-ink),.6),inset 0 0 0 1.5px rgba(var(--tc-ink),.35);background:radial-gradient(circle,rgba(var(--tc-ink),.1) 40%,rgba(var(--tc-ink),.36))}
+.tc-stick i{position:absolute;box-sizing:border-box;width:52px;height:52px;left:-26px;top:-26px;border-radius:50%;background:rgba(255,249,238,.88);border:2px solid #fff;box-shadow:0 0 0 1.5px rgba(var(--tc-ink),.6),0 2px 10px rgba(var(--tc-ink),.5)}
+.tc-stick.run::before{border-color:var(--tc-mark);border-width:3px}.tc-stick.run i{background:var(--tc-mark)}
+.tc-stick.on::before,.tc-stick.on i{animation:tc-in .1s ease-out}
+@keyframes tc-in{from{opacity:0}}
+
+/* 還沒走過的人：站著不動時，一個淡淡的手指往上推的示意 */
+.tc-hint{position:absolute;width:0;height:0;opacity:.8}
+.tc-hint::before{content:"";position:absolute;box-sizing:border-box;width:108px;height:108px;left:-54px;top:-54px;border-radius:50%;border:2px dashed rgba(255,249,238,.8);background:rgba(var(--tc-ink),.28);box-shadow:0 0 0 1.5px rgba(var(--tc-ink),.4)}
+.tc-hint i{position:absolute;width:40px;height:40px;left:-20px;top:-20px;border-radius:50%;background:rgba(255,249,238,.85);box-shadow:0 0 0 1.5px rgba(var(--tc-ink),.6);animation:tc-push 2.4s ease-in-out infinite}
+.tc-hint i::before{content:"";position:absolute;left:12px;top:-15px;border:8px solid transparent;border-top:0;border-bottom:11px solid var(--tc-line);filter:drop-shadow(0 0 1.5px rgba(var(--tc-ink),.9))}
+.tc-hint span{position:absolute;left:0;top:62px;transform:translateX(-50%);padding:1px 10px;border-radius:6px;background:rgba(var(--tc-ink),.62);font-size:15px;line-height:1.6;white-space:nowrap}
+@keyframes tc-push{0%,18%{transform:none;opacity:.5}30%{opacity:1}62%,80%{transform:translateY(-34px);opacity:1}100%{transform:translateY(-34px);opacity:0}}
+
+/* 動作鈕 */
+.tc-b,.tc-pill{pointer-events:auto;touch-action:none;box-sizing:border-box;margin:0;color:inherit;font-family:inherit;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.tc-b{position:absolute;display:grid;place-items:center;align-content:center;gap:1px;padding:0;border:0;border-radius:50%;background:radial-gradient(circle at 50% 35%,rgba(52,82,107,.72),rgba(var(--tc-ink),.74) 70%);box-shadow:inset 0 0 0 2px rgba(255,249,238,.86),0 0 0 1.5px rgba(var(--tc-ink),.75),0 2px 10px rgba(var(--tc-ink),.4)}
+/* 手指比看到的圈大一點也算：大的多一點 */
+.tc-b::before{content:"";position:absolute;inset:-5px;border-radius:50%}.tc-b.main::before{inset:-14px}
+.tc-icon{display:block;width:56%;margin-top:-2px;aspect-ratio:1;color:var(--tc-accent,var(--tc-line))}.tc-b.main .tc-icon{width:50%}
+.tc-icon svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 1.5px rgba(var(--tc-ink),.9))}
+.tc-b span{font-size:12px;line-height:1.15;font-weight:600;white-space:nowrap;text-shadow:0 0 2px rgb(var(--tc-ink)),0 0 3px rgb(var(--tc-ink))}.tc-b.main span,[data-kind=tablet] .tc-b span{font-size:14px}
+.tc-b.long span{font-size:10.5px;letter-spacing:-.02em}[data-kind=tablet] .tc-b.long span{font-size:12.5px}
+.tc-b.down{background:radial-gradient(circle at 50% 35%,rgba(255,249,238,.5),rgba(80,110,130,.78) 75%);transform:scale(.94)}
+.tc-b.lit{box-shadow:inset 0 0 0 3px var(--tc-accent,var(--tc-mark)),0 0 0 1.5px rgba(var(--tc-ink),.75),0 0 14px var(--tc-accent,var(--tc-mark))}
+/* 冷卻：暗的扇形慢慢收掉，中間是還要幾秒；名字還在，才知道是哪一招 */
+.tc-b::after{content:"";position:absolute;inset:2px;border-radius:50%;pointer-events:none;opacity:0;background:conic-gradient(rgba(var(--tc-ink),.82) calc(var(--tc-left,0)*360deg),rgba(255,249,238,.26) 0)}
+.tc-b.cool::after{opacity:1}.tc-b.cool{box-shadow:inset 0 0 0 2px rgba(255,249,238,.42),0 0 0 1.5px rgba(var(--tc-ink),.75)}
+.tc-b.cool .tc-icon{opacity:.25}
+.tc-b b{display:none;position:absolute;inset:0 0 13px;z-index:1;place-items:center;font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;text-shadow:0 0 3px rgb(var(--tc-ink)),0 0 5px rgb(var(--tc-ink))}.tc-b.cool b{display:grid}[data-kind=tablet] .tc-b b{font-size:28px}
+.tc-b.cool span{position:relative;z-index:1}
+/* 現在不能用：虛線的圈、整顆變淡 */
+.tc-b.off{box-shadow:none;outline:2px dashed rgba(255,249,238,.55);outline-offset:-2px;opacity:.5}
+.tc-b.no{box-shadow:inset 0 0 0 3px #ff8a72,0 0 0 1.5px rgba(var(--tc-ink),.75)}
+/* 要花體力的動作：外圈是剩下的體力（樓層給了才有） */
+.tc-b.cost::before{background:conic-gradient(#5fe39a calc(var(--tc-part)*360deg),rgba(var(--tc-ink),.6) 0);-webkit-mask:radial-gradient(closest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));mask:radial-gradient(closest-side,transparent calc(100% - 4px),#000 calc(100% - 3px))}
+
+/* 旁邊有什麼可以做 */
+.tc-pill{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:112px;padding:4px 20px;border:2px solid var(--tc-mark);border-radius:28px;background:rgba(var(--tc-ink),.82);box-shadow:0 0 0 1.5px rgba(var(--tc-ink),.75),0 2px 10px rgba(var(--tc-ink),.4);font-size:17px;line-height:1.3}
+.tc-pill span,.tc-pill small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tc-pill small{font-size:13px;color:#ffe2af}.tc-pill small:empty{display:none}
+.tc-pill.down{background:rgba(84,66,34,.94)}.tc-pill.off{border-color:rgba(255,249,238,.4);opacity:.75}
+[data-kind=tablet] .tc-pill{font-size:19px}
+:is(.tc-b,.tc-pill):focus-visible{outline:3px solid #ffd479;outline-offset:3px}
+@media (prefers-reduced-motion:reduce){.tc *,.tc *::before,.tc *::after{animation:none!important;transition:none!important}.tc-hint i{transform:translateY(-34px)}}

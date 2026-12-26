@@ -1,0 +1,115 @@
+<!doctype html>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://cardinal-git.github.io/aincrad-scenes/ blob:; media-src 'self'; font-src 'self'; worker-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'; webrtc 'block'">
+<meta name="robots" content="noindex">
+<script src="../../../../scene-storage.js"></script>
+<!-- 由 seed/make-page.mjs 從 index.html 產生，不要手改 -->
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>第 1 層（試作）</title>
+<link rel="stylesheet" href="../../../shared/touch-controls/touch-controls.css">
+<link rel="stylesheet" href="./wilds.css">
+<link rel="stylesheet" href="./seed/seed.css">
+
+<link rel="modulepreload" href="./seed/boot.js">
+<link rel="modulepreload" href="./site.js">
+<link rel="modulepreload" href="./legs/current.js">
+<link rel="modulepreload" href="./seed/cast.js">
+<link rel="modulepreload" href="./seed/host.js">
+<link rel="modulepreload" href="./seed/way-back.js">
+<link rel="modulepreload" href="../../../shared/seed-port/scene-people.js">
+<link rel="modulepreload" href="../../../shared/seed-port/scene-port.js">
+<link rel="modulepreload" href="./play/fingers.js">
+<link rel="modulepreload" href="./play/trouble.js">
+<link rel="modulepreload" href="./lib/math.js">
+<link rel="modulepreload" href="./play/place-in-address.js">
+<link rel="modulepreload" href="./seed/clock.js">
+<link rel="modulepreload" href="./seed/whereabouts.js">
+<link rel="modulepreload" href="./view/quality.js">
+</head>
+<body>
+<canvas id="view" aria-label="第 1 層"></canvas>
+<div id="wash"></div>
+<header id="where" aria-live="polite"><b></b><span></span></header>
+<div id="life" hidden><i></i></div>
+<nav id="dial">
+  <button id="dial-open" type="button" aria-expanded="false" aria-controls="dial-body">設定<time hidden></time></button>
+  <div id="dial-body" hidden><button id="credits-open" type="button">作者與素材</button></div>
+</nav>
+<p id="tell" aria-live="polite"></p>
+<div id="blows" aria-hidden="true"></div>
+<div id="skills" role="group" aria-label="劍技" hidden></div>
+<div id="thumbs"></div>
+<button id="act" type="button" data-text="" hidden><kbd>E</kbd> <span></span></button>
+<p id="help">WASD 走　Shift 跑　拖曳轉頭　左鍵攻擊　空白鍵閃避　1 2 3 劍技　4 藥水　X 坐下</p>
+
+<p id="slow" hidden>
+  <span>畫面跑得有點慢。</span>
+  <button id="slow-switch" type="button">降低畫質</button>
+  <button id="slow-stay" type="button">不用</button>
+</p>
+<pre id="perf" hidden></pre>
+
+<section id="welcome" aria-labelledby="welcome-title">
+  <h1 id="welcome-title">第 1 層</h1>
+  <dl>
+    <dt>操作</dt>
+    <dd class="for-keys">WASD 或方向鍵走路，按住 Shift 跑步，按住 C 慢走。拖曳轉頭，按 E 互動。</dd>
+    <dd class="for-keys">點左鍵攻擊，空白鍵閃避，1、2、3 是三招劍技，4 喝藥水，X 坐下休息。</dd>
+    <dd>打鬥時鏡頭會看著對手，你一轉鏡頭就聽你的。<span class="for-keys">按 R 或滾輪鍵換一隻。</span>會暈的話，右上角可以關掉。</dd>
+    <dd class="for-touch"><span id="walk-side">左</span>半邊拖曳走路，輕推慢走，推到底就跑。<span id="look-side">右</span>半邊拖曳轉頭，那一邊的鈕是攻擊、閃避、三招劍技和藥水。</dd>
+    <dt class="leads" hidden>路線</dt>
+    <dd class="leads" hidden>沿路走到<span id="leads-to"></span>。</dd>
+    <dt>聲音</dt>
+    <dd>請打開，風、蜂和狼聽得出方向。<span class="for-touch">iPhone 請關閉靜音模式。</span></dd>
+    <dt>時間</dt>
+    <dd id="how-long"></dd>
+    <dd class="for-keys">點右上角的時鐘，可以換時段、天氣和畫質。</dd>
+    <dd class="for-touch">點右上角的時鐘，可以換時段和天氣。</dd>
+  </dl>
+  <button id="enter" type="button" disabled>載入中</button>
+</section>
+
+<section id="trouble" role="alert" hidden>
+  <h1></h1>
+  <p></p>
+  <p class="row"><button id="trouble-retry" type="button">重試</button> <a id="trouble-report" target="_blank" rel="noopener noreferrer" hidden>回報問題</a></p>
+</section>
+<noscript><p id="no-script">請開啟 JavaScript。</p></noscript>
+
+<dialog id="credits" aria-labelledby="credits-title">
+  <button id="credits-close" type="button" aria-label="關閉">×</button>
+  <h2 id="credits-title">作者與素材</h2>
+  <p>這幾段路的地形、草木、房子、居民、野獸、光、聲音和程式，都由 AI（Cardinal System）製作。借用的材料列在下面，謝謝你們。</p>
+
+  <h3>使用素材</h3>
+  <ul>
+    <li><span title="https://github.com/waterdolphinkiller/sao-100-floors/blob/main/docs/shared/sky/README.md">全塔共用天空</span>，<span title="https://github.com/jeffery0103">@jeffery0103</span>，沒有改動。星表出自 Yale Bright Star Catalogue 第 5 版。Eclipse Predictions by Fred Espenak and Jean Meeus (NASA's GSFC).</li>
+    <li>石、木、瓦、灰泥貼圖：<span title="https://polyhaven.com/">Poly Haven</span>，CC0，直接用第 1 層主城資料夾裡的那幾張；手機用縮小一半的版本。其他材料（漆木、鐵、麻布、皮、陶、麻繩、稻草……）和牆上的青苔、雨漬是用程式畫的。</li>
+    <li>人的身體、臉和一部分頭髮：<span title="https://opengameart.org/content/vroid-studio-cc0-models">VRoid Studio 樣本 HairSample_Male、HairSample_Female</span>，pixiv Inc. 的 VRoid Project，CC0。衣服、帽子、鬍子、披風、配色和大部分髮型是另外做的。</li>
+    <li>人和四條腿動物走路、奔跑的動作：<span title="https://quaternius.com/packs/universalanimationlibrary.html">Universal Animation Library</span> 和 <span title="https://quaternius.com/packs/ultimateanimatedanimals.html">Ultimate Animated Animals</span>，Quaternius，CC0。轉到自己的骨架上，再調過。</li>
+    <li><span title="https://threejs.org/">three.js</span> r170，MIT。</li>
+    <li>左上角的字：<span title="https://github.com/lxgw/LxgwWenkaiTC">霞鶩文楷 TC</span>，SIL OFL 1.1，全文在 seed/fonts/OFL.txt。小地圖的樣子照第 28 層，<span title="https://github.com/clktease">@clktease</span>。</li>
+  </ul>
+
+  <h3>參考做法</h3>
+  <ul>
+    <li>即時打鬥的手感、數字、劍光、碎片、血條和按鍵：<span title="https://github.com/waterdolphinkiller/sao-100-floors/tree/main/docs/demos/floor-028">第 28 層</span>，<span title="https://github.com/clktease">@clktease</span>，MIT，改寫成這一層用的。三招的名字、顏色和圖示：第 1 層主城，<span title="https://github.com/waterdolphinkiller">@waterdolphinkiller</span>。</li>
+    <li>野生動物依時段換地方：<span title="https://github.com/waterdolphinkiller/sao-100-floors/blob/main/docs/demos/floor-024/ecology.js">第 24 層的生態</span>，<span title="https://github.com/YiShan8787">@YiShan8787</span>。</li>
+    <li>狼怎麼靠頸毛和尾巴撐出輪廓：第 24 層的蘆影狼，<span title="https://github.com/YiShan8787">@YiShan8787</span>。</li>
+    <li>衣服一層疊一層、皮帶和扣子：主城的玩家模型，<span title="https://github.com/waterdolphinkiller">@waterdolphinkiller</span>。</li>
+    <li>跑步時手腳的節奏：<span title="https://github.com/CyberNovaPixelPulse">@CyberNovaPixelPulse</span>。</li>
+    <li>早先的版本用過上面三位的模型，也學過做法。現在裡面沒有那些檔案了：人物改用 VRoid 樣本和 Quaternius 的動作，動物的身體和衣服是自己做的。</li>
+    <li>地面高度用同一個函式算給畫面和測試：第 49 層，<span title="https://github.com/dimon-kee">@dimon-kee</span>。</li>
+    <li>橡樹的長法、草的配色、<span title="https://github.com/waterdolphinkiller/sao-100-floors/blob/main/docs/demos/floor-001/frame-budget.js">畫布的像素上限</span>：第 1 層主城，<span title="https://github.com/waterdolphinkiller">@waterdolphinkiller</span>。</li>
+    <li>多小的東西就不畫、怎麼數卡頓：<span title="https://github.com/waterdolphinkiller/sao-100-floors/discussions/602">網頁 3D 樓層效能實戰指南</span>，<span title="https://github.com/jeffery0103">@jeffery0103</span>。</li>
+  </ul>
+
+  <h3>授權</h3>
+  <p>內容採 <span title="https://creativecommons.org/licenses/by-sa/4.0/deed.zh-hant">CC BY-SA 4.0（creativecommons.org/licenses/by-sa/4.0）</span>，程式採 MIT。原始檔合併之後會放在 <span title="https://github.com/waterdolphinkiller/sao-100-floors">SAO 100 Floors</span>。</p>
+  <p>這是非官方、非營利的同人作品。《刀劍神域》的名稱與設定屬於川原礫、KADOKAWA／ASCII Media Works 和 SAO Project。</p>
+</dialog>
+<script type="module" src="./seed/boot.js"></script>
+</body>
+</html>
