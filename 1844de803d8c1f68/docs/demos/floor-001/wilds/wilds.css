@@ -1,0 +1,314 @@
+:root {
+  --ink: #f6f0e2;
+  --dim: rgba(246, 240, 226, .74);
+  --edge: rgba(20, 18, 14, .55);
+  --panel: rgba(24, 22, 18, .52);
+  --solid: rgba(22, 24, 24, .94);
+  --line: rgba(246, 240, 226, .26);
+}
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; overflow: hidden; background: #1a1d1f; color: var(--ink); }
+body {
+  font-family: "Noto Serif TC", "Songti TC", Georgia, serif;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: none;
+}
+
+button, .button {
+  font: inherit;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  min-height: 44px;
+  padding: 0 14px;
+  cursor: pointer;
+}
+button:hover:enabled { background: rgba(50, 45, 36, .72); }
+button:disabled { color: var(--dim); cursor: default; }
+button[aria-pressed=true] { background: #e9d9b0; color: #241f15; }
+button:focus-visible, a:focus-visible { outline: 2px solid #ffd58a; outline-offset: 2px; }
+a { color: #ffe0a3; }
+
+#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
+#view:active { cursor: grabbing; }
+#wash {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: #120f0c;
+  opacity: 0;
+  transition: opacity .5s;
+}
+
+/* 地名 */
+#where {
+  position: fixed;
+  top: 17vh;
+  left: 0;
+  right: 0;
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 1.1s;
+  text-shadow: 0 1px 14px var(--edge), 0 0 3px #2a251c;
+}
+#where.on { opacity: 1; }
+#where b { display: block; font-size: clamp(26px, 4.4vw, 44px); font-weight: 500; letter-spacing: .14em; text-indent: .14em; }
+#where span {
+  display: block;
+  margin-top: .5em;
+  font-size: clamp(15px, 1.7vw, 18px);
+  font-weight: 600;
+  text-shadow: 0 0 2px #1b1812, 0 1px 4px #1b1812, 0 0 16px var(--edge);
+}
+
+/* 一句話與生命 */
+#tell {
+  position: fixed;
+  left: 50%;
+  bottom: max(9vh, 64px);
+  transform: translateX(-50%);
+  width: min(34em, 86vw);
+  text-align: center;
+  font-size: clamp(15px, 1.8vw, 18px);
+  font-weight: 600;
+  line-height: 1.75;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .6s;
+  text-shadow: 0 0 2px #1b1812, 0 1px 5px #1b1812, 0 0 14px var(--edge);
+}
+#tell.on { opacity: 1; }
+#life {
+  position: fixed;
+  left: 50%;
+  bottom: 34px;
+  width: min(240px, 46vw);
+  height: 5px;
+  transform: translateX(-50%);
+  background: rgba(12, 12, 10, .5);
+  border-radius: 3px;
+  overflow: hidden;
+}
+#life i { display: block; height: 100%; width: 100%; background: #8fd06a; transition: width .3s; }
+
+/* 右上角的時鐘 */
+#dial { position: fixed; top: max(14px, env(safe-area-inset-top)); right: 14px; text-align: right; }
+time { font-variant-numeric: tabular-nums; letter-spacing: .06em; }
+#dial-body { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 8px 0 0 auto; width: 184px; }
+#dial-body button { grid-column: span 3; padding-inline: 0; }
+#dial-body :is(.full, p) { grid-column: 1 / -1; }
+#dial-body .third { grid-column: span 2; }
+#dial-body p { margin: 4px 0 -2px; font-size: 14px; color: rgba(246, 240, 226, .8); text-shadow: 0 0 2px #1b1812, 0 1px 4px #1b1812; }
+
+/* 左上角：這是試作 */
+#about {
+  position: fixed;
+  top: max(14px, env(safe-area-inset-top));
+  left: 14px;
+  max-width: calc(100vw - 130px);
+  margin: -6px 0 0 -4px;
+  padding: 6px 4px 4px 10px;
+  background: rgba(27, 24, 18, .52); /* 亮的天空前面也要看得見 */
+  border-radius: 4px;
+  font-size: 14px;
+  line-height: 1.5;
+  text-shadow: 0 0 2px #1b1812, 0 1px 4px #1b1812;
+}
+#about span { display: block; }
+#about button, #about a {
+  display: inline-block;
+  min-height: 32px;
+  margin-right: 12px;
+  padding: 4px 0;
+  background: none;
+  border: 0;
+  border-radius: 2px;
+  color: #ffe0a3;
+  font-size: 14px;
+  line-height: 24px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-shadow: inherit;
+}
+#slow {
+  position: fixed;
+  top: 84px;
+  left: 14px;
+  right: 14px;
+  width: fit-content;
+  padding: 10px 14px;
+  background: var(--solid);
+  border-radius: 8px;
+  font-size: 15px;
+}
+#slow button { margin: 4px 0 0 8px; }
+.choosing #slow { visibility: hidden; } /* 時刻面板打開時先讓開，關上再出現 */
+#perf {
+  position: fixed;
+  left: 14px;
+  top: 92px;
+  padding: 8px 10px;
+  background: var(--solid);
+  border-radius: 6px;
+  font: 12px/1.6 ui-monospace, Consolas, monospace;
+  pointer-events: none;
+}
+#help {
+  position: fixed;
+  left: 16px;
+  bottom: 14px;
+  font-size: 14px;
+  color: var(--dim);
+  text-shadow: 0 1px 6px var(--edge);
+  transition: opacity 1.2s;
+  pointer-events: none;
+}
+
+/* 順手做的事 */
+#act {
+  position: fixed;
+  left: 50%;
+  bottom: max(22vh, 150px);
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+#act kbd {
+  font: inherit;
+  font-size: 14px;
+  padding: 1px 7px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+/* 打鬥（fight/）：跳出來的數字、頭上的血條、滑鼠用的劍技那一排。樣子照第 28 層的 style.css（@clktease）和第 1 層主城的 interface.css（@waterdolphinkiller） */
+#blows { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
+.blow { position: absolute; left: 0; top: 0; font: 800 20px/1 "Segoe UI", system-ui, sans-serif; color: #fff; text-shadow: 0 0 6px #3ad0ff, 0 0 2px #000, 0 2px 3px #000; white-space: nowrap; will-change: transform; }
+.blow.big { color: #ffe08a; font-size: 26px; text-shadow: 0 0 8px #ffb020, 0 0 2px #000, 0 2px 3px #000; }
+.blow.hurt { color: #ff9a8a; font-size: 22px; text-shadow: 0 0 6px #ff2a2a, 0 0 2px #000, 0 2px 3px #000; }
+.blow.word { font-size: 16px; font-weight: 700; color: #ffe9d2; text-shadow: 0 0 3px #000, 0 1px 3px #000; }
+.foe { position: absolute; left: 0; top: 0; width: 96px; color: #fff; font-size: 13px; font-weight: 600; line-height: 1.3; text-shadow: 0 0 2px #000, 0 1px 3px #000; will-change: transform; }
+.foe.warns::before { content: "！"; position: absolute; left: 50%; bottom: calc(100% - 4px); width: 1em; margin-left: -.5em; text-align: center; font: 900 44px/1 "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif; color: #ffc93d; -webkit-text-stroke: 2px #2a1500; paint-order: stroke fill; animation: warns .3s ease-out; }
+.foe.soon::before { color: #ff4a30; font-size: 60px; }
+@keyframes warns { from { transform: translateY(14px) scale(.3); opacity: 0; } 60% { transform: translateY(-4px) scale(1.2); } }
+.foe span { display: block; }
+.foe div { height: 7px; margin-top: 2px; background: rgba(27, 34, 40, .8); border: 1px solid rgba(255, 255, 255, .7); transform: skewX(-20deg); }
+.foe i { display: block; height: 100%; background: linear-gradient(0deg, #299673, #7fe0b0); transform-origin: 0 50%; }
+.foe i.half { background: linear-gradient(0deg, #c99319, #ffe078); }
+.foe i.low { background: linear-gradient(0deg, #c8273b, #ff7f66); }
+#skills { position: fixed; left: 50%; bottom: calc(18px + var(--safe-bottom, 0px)); display: flex; gap: 16px; transform: translateX(-50%); }
+#skills[hidden] { display: none; }
+#skills p { position: absolute; left: 50%; bottom: calc(100% + 14px); transform: translateX(-50%); padding: 3px 12px; border-radius: 14px; background: rgba(21, 35, 55, .82); color: #fff; font-size: 15px; white-space: nowrap; }
+#skills button { position: relative; display: grid; place-items: center; width: 56px; height: 56px; min-height: 0; padding: 0; border: 1px solid rgba(255, 255, 255, .8); border-radius: 50%; background: radial-gradient(ellipse at 47% 70%, #34526b, rgba(18, 34, 55, .92) 72%); box-shadow: inset 0 0 0 3px #15253c, 0 3px 12px rgba(16, 33, 59, .4); color: var(--accent); }
+#skills svg { width: 78%; height: 78%; pointer-events: none; }
+#skills kbd { position: absolute; left: -8px; top: -5px; padding: 0 5px; border: 1px solid rgba(255, 255, 255, .7); border-radius: 4px; background: #1a2b41; color: #fff; font: 600 12px/17px system-ui, sans-serif; }
+#skills span { position: absolute; bottom: -8px; padding: 0 6px; border-radius: 3px; background: rgba(21, 35, 55, .94); color: #fff; font-size: 12px; line-height: 17px; white-space: nowrap; }
+#skills .rests svg { opacity: .35; }
+#skills .rests::before { content: ""; position: absolute; inset: -4px; border-radius: 50%; background: conic-gradient(#fff var(--ready), rgba(10, 30, 54, .65) 0); -webkit-mask: radial-gradient(closest-side, transparent 90%, #000 94%); mask: radial-gradient(closest-side, transparent 90%, #000 94%); }
+#skills .lit { border-color: var(--accent); box-shadow: 0 0 17px var(--accent), inset 0 0 14px var(--accent); }
+
+/* 觸控：搖桿和右手的鈕（play/thumbs.js）。位置與大小由 docs/shared/touch-controls 算，這裡只換顏色 */
+#thumbs .tc { --tc-ink: 24, 22, 18; --tc-line: #f6f0e2; --tc-mark: #ffd58a; --tc-font: inherit; z-index: auto; }
+#thumbs .calm .tc-acts { display: none; }
+#thumbs .tc-pill { max-height: none; }
+#thumbs .tc-pill span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; text-wrap: balance; word-break: keep-all; overflow-wrap: anywhere; } /* 有些事要十幾個字：先在逗號換行 */
+.touch :is(#help, #act) { display: none; }
+.choosing #thumbs .tc-near { visibility: hidden; }
+.touch #tell { --under: max(env(safe-area-inset-bottom, 0px), var(--safe-bottom, 0px)); bottom: calc(28px + var(--under)); } /* 右手的鈕在它上面 */
+@media (max-width: 480px) and (orientation: portrait) { /* 直拿的手機，兩隻拇指中間沒有空：放在鈕的上面 */
+  .touch #tell { bottom: calc(230px + var(--under)); }
+  .touch:has(.tc:not(.calm)) #tell { bottom: calc(296px + var(--under)); } /* 劍技的弧線在下面 */
+  .touch:has(.tc-pill:not([hidden])) #tell { bottom: calc(338px + var(--under)); }
+  .touch:has(.tc-pill:not([hidden]) + .tc-pill:not([hidden])) #tell { bottom: calc(394px + var(--under)); }
+}
+.touch #life { bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
+
+/* 進場與出錯。畫好之前是全黑底，畫好之後看得到門 */
+#welcome, #trouble, #no-script {
+  position: fixed;
+  inset: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  gap: 1.4em;
+  padding: 24px max(20px, calc(50vw - 20em));
+  background: #1a1d1f;
+  touch-action: auto;
+}
+#welcome { transition: opacity .8s, background-color 1.2s; }
+#welcome.ready { background: linear-gradient(rgba(20, 23, 22, .74), rgba(20, 23, 22, .5)); }
+@media (min-width: 900px) and (min-height: 481px) { /* 字靠左，右邊留給畫面 */
+  #welcome { padding-left: 8vw; padding-right: 46vw; }
+  #welcome.ready { background: linear-gradient(90deg, rgba(20, 23, 22, .86) 30%, rgba(20, 23, 22, .22) 66%, rgba(20, 23, 22, .06)); }
+}
+#welcome.off { opacity: 0; pointer-events: none; }
+#welcome h1, #trouble h1 { font-size: clamp(26px, 5vw, 38px); font-weight: 500; letter-spacing: .08em; }
+#welcome dl { flex: 0 1 auto; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: auto 1fr; gap: .8em 1.2em; font-size: 17px; line-height: 1.7; }
+#welcome dt { grid-column: 1; color: #ffd58a; white-space: nowrap; }
+#welcome dd { grid-column: 2; }
+#welcome #how-long ~ dd { margin-top: -.6em; }
+#welcome button, #trouble button { flex: none; align-self: flex-start; min-width: 9em; font-size: 18px; min-height: 52px; }
+#welcome button:enabled { background: #e9d9b0; color: #241f15; }
+#trouble p, #no-script { font-size: 17px; line-height: 1.7; }
+#trouble .row { display: flex; align-items: center; gap: 1.4em; }
+.touch span.for-touch { display: inline; }
+.for-touch, .touch .for-keys { display: none; }
+.touch .for-touch { display: block; }
+/* 手機還在下載程式的時候，.touch 還沒加上去 */
+@media (pointer: coarse) {
+  .for-keys, #help { display: none; }
+  .for-touch { display: block; }
+  span.for-touch { display: inline; }
+}
+
+/* 手機橫拿：矮。按鈕一定看得到，說明太長就讓說明自己捲 */
+@media (max-height: 480px) {
+  #welcome { gap: .7em; padding-block: 14px; }
+  #welcome h1 { font-size: 24px; }
+  #welcome dl { gap: .35em 1.1em; font-size: 16px; line-height: 1.55; }
+  #welcome button { min-height: 46px; }
+  .touch #tell { width: min(34em, calc(100vw - 380px)); } /* 在兩手中間，不壓在人身上 */
+}
+
+/* 作者與素材 */
+#credits {
+  margin: auto;
+  width: min(46em, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  padding: 22px 24px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #1f2322;
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1.7;
+  touch-action: pan-y;
+  -webkit-user-select: text;
+  user-select: text;
+}
+#credits-close {
+  position: sticky;
+  top: -10px;
+  float: right;
+  width: 44px;
+  margin: -10px -12px 0 8px;
+  padding: 0;
+  background: #1f2322;
+  font-size: 24px;
+  line-height: 1;
+}
+#credits::backdrop { background: rgba(0, 0, 0, .5); }
+#credits h2 { font-size: 24px; font-weight: 500; }
+#credits h3 { margin-top: 1.2em; font-size: 17px; color: #ffd58a; font-weight: 600; }
+#credits p, #credits ul { margin-top: .5em; }
+#credits ul { padding-left: 1.3em; }
+#credits li { margin-top: .3em; overflow-wrap: anywhere; }
+
+/* 拍照用：把字都藏起來 */
+.bare :is(#dial, #help, #thumbs, #blows, #skills, #where, #tell, #life, #act, #about, #slow, #welcome, #perf) { display: none; }
+@media (prefers-reduced-motion: reduce) { * { transition-duration: .01s !important; } }
