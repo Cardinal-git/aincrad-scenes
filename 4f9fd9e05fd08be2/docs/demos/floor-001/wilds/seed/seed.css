@@ -1,0 +1,143 @@
+/* 放在 The Seed 的網站裡才用。外殼的東西疊在這上面：右上角的選單鈕、下方正中央「跟誰說話」、說話時畫面下半的字。
+   這裡只搬開會撞到的，字型、顏色照 wilds.css。 */
+
+body { -webkit-touch-callout: none; }
+#credits { -webkit-touch-callout: default; } /* 作者與素材可以選、可以複製 */
+
+/* 設定：左上角。時段和天氣跟著世界，不給選；右上角讓給外殼 */
+#dial { right: auto; left: max(14px, env(safe-area-inset-left)); text-align: left; }
+#dial-body { margin-left: 0; }
+#dial-body > :is([class=""], .full[aria-pressed]:not(#swap)) { display: none; }
+#dial-body > #credits-open { grid-column: 1 / -1; order: 9; margin-top: 6px; }
+
+/* 這段路通往哪裡 */
+#guide {
+  position: fixed;
+  top: max(14px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  max-width: calc(100vw - 210px);
+  padding: 6px 16px;
+  border-radius: 22px;
+  background: rgba(24, 22, 18, .62);
+  font-size: 16px;
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+#guide i { flex: none; width: 13px; height: 16px; background: #ffb454; clip-path: polygon(50% 0, 100% 100%, 50% 74%, 0 100%); transition: transform .2s; } /* 有頭有尾，看得出指哪邊 */
+
+/* 剛進場：地名由外殼寫，這裡只留下面那一句 */
+.arriving #where b { visibility: hidden; }
+
+/* 作者頁讓開右上角的選單鈕 */
+#credits { margin-top: 72px; max-height: calc(100dvh - 88px); }
+
+/* 下方正中央留給外殼的按鈕：一句話和順手的小事往上搬 */
+#tell { bottom: 132px; }
+#act { bottom: max(22vh, 196px); z-index: 1; }
+#life { bottom: 14px; }
+#help { display: none; }
+
+/* 平板：外殼的教學在左下角，話放在它上面 */
+@media (min-width: 701px) and (min-height: 481px) { .touch #tell { bottom: calc(96px + var(--safe-bottom, 0px)); width: min(34em, calc(100vw - 460px)); } }
+/* 直拿的手機 */
+@media (max-width: 700px) {
+  #where { top: 190px; } /* 外殼的教學在它上面 */
+  #guide { left: 84px; right: 70px; min-height: 44px; width: fit-content; max-width: none; margin: 0 auto; padding: 4px 14px; transform: none; font-size: 14px; line-height: 1.4; }
+}
+/* 矮的視窗：話放在外殼按鈕的上面 */
+@media (max-height: 480px) { body:not(.touch) #tell { bottom: 84px; } }
+
+/* 說話的時候，這一層什麼字和按鈕都沒有 */
+.talking :is(#dial, #guide, #where, #tell, #act, #slow) { display: none !important; }
+
+/* 走到另一段路時的載入畫面。第一次進場時外殼會蓋住它 */
+#welcome, #welcome.ready { background: #1a1d1f; align-items: center; text-align: center; padding: 24px; }
+#welcome dl { display: none; }
+#welcome h1 { font-size: clamp(22px, 4vw, 30px); }
+#welcome button, #welcome button:enabled {
+  position: relative;
+  align-self: center;
+  background: none;
+  border: 0;
+  color: var(--dim);
+  font-size: 16px;
+}
+#welcome button::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: calc(100% * var(--share, 0));
+  height: 2px;
+  background: #e9d9b0;
+  transition: width .4s;
+}
+
+/* ---- 走路時的小地圖、在哪裡、去哪裡、血量（small-hud.js；外殼說了要放哪裡才有）。樣子照第 28 層的 seed-link.css ----
+   沒有底板的字要撐得過正午的白雲：暖白的字、貼著字的深色邊，下面再鋪一塊往外淡掉的墨青，不整片壓深。 */
+@font-face { font-family: "Seed Hud"; src: url(./fonts/seed-hud.woff2) format("woff2"); font-weight: 400 700; font-display: swap; }
+.has-hud { --safe-top: 0px; --safe-right: 0px; --safe-bottom: 0px; --safe-left: 0px; }
+.has-hud :is(#guide, #life) { display: none !important; }
+#seed-hud {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  color: #fff9ee;
+  font-family: "Seed Hud", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  font-synthesis: none;
+  --size: clamp(18px, .5vw + 14px, 28px);
+}
+#seed-map { position: absolute; border-radius: 50%; box-shadow: 0 0 0 2px #fff9ee, 0 0 0 3.5px rgba(7, 21, 28, .85), 0 3px 12px 3px rgba(7, 21, 28, .45); }
+#seed-words {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  font-size: var(--size);
+  line-height: 1.36;
+  text-shadow: 0 0 2px #07151c, 0 0 2px #07151c, 0 0 4px #07151c, 0 0 4px #07151c, 0 0 7px rgba(7, 21, 28, .9), 0 1px 2px #07151c;
+}
+#seed-words p { position: relative; flex: none; margin: 0; max-width: 100%; }
+#seed-words::before { content: ""; position: absolute; inset: -9px -14px calc(1.5em - 11px) -12px; z-index: -1; border-radius: 24px; background: rgba(7, 21, 28, .56); filter: blur(9px); }
+#seed-words.hurt { min-width: min(8.6em, 40vw); }
+#seed-words.hurt::before { bottom: -8px; }
+#seed-words .place { color: #ffe2af; font-size: max(14px, .74em); line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#seed-words .goal { display: flex; align-items: baseline; gap: 0 .6em; }
+#seed-words .said { min-width: 0; padding: 0 3px; margin: 0 -3px; overflow-wrap: anywhere; }
+#seed-words .way { flex: none; display: inline-flex; align-items: center; gap: .36em; color: #ffe2af; font-size: .82em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+#seed-words .way b, #seed-words .life b { font-weight: 400; }
+#seed-words .way i { flex: none; width: .86em; height: 1em; background: #ffb454; clip-path: polygon(50% 0, 100% 100%, 50% 76%, 0 100%); }
+#seed-words.narrow .goal { flex-direction: column; align-items: flex-start; }
+#seed-words .life { display: flex; width: 0; white-space: nowrap; align-items: center; gap: .45em; margin-top: .3em; font-size: max(14px, .72em); line-height: 1.2; opacity: 0; transition: opacity .6s; font-variant-numeric: tabular-nums; }
+#seed-words .life.on { opacity: 1; transition-duration: .15s; }
+#seed-words .life .sign { color: #89e0ae; }
+#seed-words .life .bar { position: relative; flex: none; width: 7.2em; height: .72em; transform: skewX(-20deg); background: #07151c; border: 1.5px solid #fff9ee; box-shadow: 0 0 0 1.5px rgba(7, 21, 28, .9), 0 1px 6px rgba(7, 21, 28, .7); overflow: hidden; }
+#seed-words.narrow .life .bar { width: 5.6em; }
+#seed-words .life .bar i { position: absolute; inset: 1px; transform-origin: 0 50%; background: #5fe39a; transition: transform .15s; }
+#seed-words .life[data-level=half] .bar i { background: #ffd24a; }
+#seed-words .life[data-level=half] .sign { color: #ffd24a; }
+#seed-words .life[data-level=low] .bar i { background: #ff5c48; }
+#seed-words .life[data-level=low] :is(.sign, b) { color: #ffb3a6; }
+#seed-mark { position: fixed; left: 0; top: 0; width: 0; height: 0; opacity: 0; transition: opacity .12s; pointer-events: none; }
+#seed-mark.on { opacity: 1; }
+#seed-mark svg { position: absolute; left: 0; bottom: 0; width: clamp(30px, 2.4vw, 46px); transform: translateX(-50%); overflow: visible; filter: drop-shadow(0 1px 3px rgba(7, 21, 28, .7)); }
+#seed-mark path:nth-child(1) { fill: none; stroke: #07151c; stroke-width: 7; }
+#seed-mark path:nth-child(2) { fill: #ff9d1e; stroke: #fff; stroke-width: 3.4; }
+#seed-mark path:nth-child(3) { fill: #07151c; }
+/* 左上角讓給地圖：「設定」搬到右邊、外殼選單鈕的下面；「降低畫質」放到地圖下面 */
+.has-hud #dial { left: auto; right: max(14px, var(--safe-right)); top: calc(max(12px, var(--safe-top)) + 60px); text-align: right; }
+.has-hud #dial-body { margin-left: auto; }
+/* 外殼的提示（「拿到 5 柯爾…」）貼在地圖下面 12px、高 42px；地名和旁白排在它下面，兩行都讀得到。手機上提示可能折成兩行 */
+.has-hud #where { top: max(17vh, calc(var(--hud-end, 150px) + 74px)); }
+.has-hud #slow { top: calc(var(--hud-end, 150px) + 12px); left: max(14px, var(--safe-left)); }
+.talking :is(#seed-hud, #seed-mark) { display: none; }
+/* 手機：外殼的教學排在目標下面，地名和「降低畫質」都讓開，才點得到 */
+@media (max-width: 700px) { .has-hud #where { top: max(224px, calc(var(--hud-end, 150px) + 88px)); } .has-hud #slow { top: max(calc(var(--hud-end, 150px) + 12px), 316px); } }
+@media (max-height: 480px) { .has-hud #slow { top: max(12px, var(--safe-top)); left: auto; right: calc(max(14px, var(--safe-right)) + 86px); } }
+@media (prefers-reduced-motion: reduce) { #seed-mark, #seed-words .life { transition: none; } }
